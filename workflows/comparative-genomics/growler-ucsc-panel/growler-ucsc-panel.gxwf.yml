@@ -155,6 +155,11 @@ outputs:
 steps:
   kegalign:
     tool_id: toolshed.g2.bx.psu.edu/repos/richard-burhans/kegalign/kegalign/0.3.4+galaxy5
+    tool_shed_repository:
+      changeset_revision: 992d8a5d3d62
+      name: kegalign
+      owner: richard-burhans
+      tool_shed: toolshed.g2.bx.psu.edu
     label: kegalign
     doc: 'Seed, filter and gap-free extension on the GPU. `bundle_selector: collection` makes it emit
       pair files instead of data_package.tgz; the tarball path is untouched and still available.
@@ -244,6 +249,11 @@ steps:
     tool_version: 0.3.4+galaxy5
   chunk_ids:
     tool_id: toolshed.g2.bx.psu.edu/repos/iuc/collection_element_identifiers/collection_element_identifiers/0.0.3
+    tool_shed_repository:
+      changeset_revision: 3e27acfa4830
+      name: collection_element_identifiers
+      owner: iuc
+      tool_shed: toolshed.g2.bx.psu.edu
     label: chunk_ids
     in:
       input_collection: kegalign/pairs
@@ -318,6 +328,11 @@ steps:
     doc: Run query_2bit_x step.
   lastz_lav:
     tool_id: toolshed.g2.bx.psu.edu/repos/richard-burhans/growler_lastz_lav/growler_lastz_lav/1.04.52+galaxy5
+    tool_shed_repository:
+      changeset_revision: 6de107e63738
+      name: growler_lastz_lav
+      owner: richard-burhans
+      tool_shed: toolshed.g2.bx.psu.edu
     label: lastz_lav
     in:
       pair: kegalign/pairs
@@ -352,6 +367,11 @@ steps:
     doc: Mapped LASTZ gapped extension over each KegAlign pair file emitting LAV alignments.
   lavtopsl:
     tool_id: toolshed.g2.bx.psu.edu/repos/richard-burhans/ucsc_lavtopsl/ucsc_lavtopsl/482+galaxy2
+    tool_shed_repository:
+      changeset_revision: 5841cd0a65c6
+      name: ucsc_lavtopsl
+      owner: richard-burhans
+      tool_shed: toolshed.g2.bx.psu.edu
     label: lavtopsl
     in:
       input: lastz_lav/output
@@ -365,6 +385,11 @@ steps:
     doc: Convert LASTZ LAV alignments to PSL format (UCSC lavToPsl).
   axtchain:
     tool_id: toolshed.g2.bx.psu.edu/repos/iuc/ucsc_axtchain/ucsc_axtchain/482+galaxy3
+    tool_shed_repository:
+      changeset_revision: 86b758c95d19
+      name: ucsc_axtchain
+      owner: iuc
+      tool_shed: toolshed.g2.bx.psu.edu
     label: axtchain
     in:
       in_aln: lavtopsl/output
@@ -396,6 +421,11 @@ steps:
     doc: Chain PSL alignments with scoring matrix and linear gap table (UCSC axtChain).
   chainantirepeat:
     tool_id: toolshed.g2.bx.psu.edu/repos/iuc/ucsc_chainantirepeat/ucsc_chainantirepeat/482+galaxy0
+    tool_shed_repository:
+      changeset_revision: 9f2d2c96a189
+      name: ucsc_chainantirepeat
+      owner: iuc
+      tool_shed: toolshed.g2.bx.psu.edu
     label: chainantirepeat
     in:
       in_chain: axtchain/out
@@ -417,6 +447,11 @@ steps:
     doc: Filter chains dominated by low-complexity or simple repeats (UCSC chainAntiRepeat).
   chainmergesort:
     tool_id: toolshed.g2.bx.psu.edu/repos/richard-burhans/ucsc_chainmergesort/ucsc_chainmergesort/482+galaxy4
+    tool_shed_repository:
+      changeset_revision: 6a308500a705
+      name: ucsc_chainmergesort
+      owner: richard-burhans
+      tool_shed: toolshed.g2.bx.psu.edu
     label: chainmergesort
     in:
       in_chains: chainantirepeat/out
@@ -430,6 +465,11 @@ steps:
     doc: Merge and score-sort per-pair chains while renumbering chain IDs (UCSC chainMergeSort).
   prenet:
     tool_id: toolshed.g2.bx.psu.edu/repos/iuc/ucsc_chainprenet/ucsc_chainprenet/482+galaxy0
+    tool_shed_repository:
+      changeset_revision: 2a417e645e61
+      name: ucsc_chainprenet
+      owner: iuc
+      tool_shed: toolshed.g2.bx.psu.edu
     label: prenet
     in:
       in_chain: chainmergesort/out
@@ -455,6 +495,11 @@ steps:
     doc: Filter chains prior to netting (UCSC chainPreNet).
   net:
     tool_id: toolshed.g2.bx.psu.edu/repos/iuc/ucsc_chainnet/ucsc_chainnet/482+galaxy0
+    tool_shed_repository:
+      changeset_revision: 5b65a92be96c
+      name: ucsc_chainnet
+      owner: iuc
+      tool_shed: toolshed.g2.bx.psu.edu
     label: net
     in:
       in_chain: prenet/out
@@ -483,6 +528,11 @@ steps:
     doc: Build hierarchical syntenic net with minSpace=1 (UCSC chainNet).
   netsyntenic:
     tool_id: toolshed.g2.bx.psu.edu/repos/iuc/ucsc_netsyntenic/ucsc_netsyntenic/482+galaxy0
+    tool_shed_repository:
+      changeset_revision: 1999f87602f7
+      name: ucsc_netsyntenic
+      owner: iuc
+      tool_shed: toolshed.g2.bx.psu.edu
     label: netsyntenic
     in:
       in_net: net/targetNet
@@ -496,6 +546,11 @@ steps:
     doc: Annotate net fills with synteny classifications (UCSC netSyntenic).
   over_subset:
     tool_id: toolshed.g2.bx.psu.edu/repos/iuc/ucsc_netchainsubset/ucsc_netchainsubset/482+galaxy0
+    tool_shed_repository:
+      changeset_revision: 794cf52edccc
+      name: ucsc_netchainsubset
+      owner: iuc
+      tool_shed: toolshed.g2.bx.psu.edu
     label: over_subset
     in:
       in_net: netsyntenic/out
@@ -515,6 +570,11 @@ steps:
     doc: Subset chains to those selected in the syntenic net (UCSC netChainSubset).
   over_chain:
     tool_id: toolshed.g2.bx.psu.edu/repos/richard-burhans/ucsc_chainstitchid/ucsc_chainstitchid/482+galaxy1
+    tool_shed_repository:
+      changeset_revision: 5af62d1f16dd
+      name: ucsc_chainstitchid
+      owner: richard-burhans
+      tool_shed: toolshed.g2.bx.psu.edu
     label: over_chain
     in:
       input: over_subset/out
@@ -528,6 +588,11 @@ steps:
     doc: Stitch split chain IDs into the liftOver chain (UCSC chainStitchId).
   syn_net:
     tool_id: toolshed.g2.bx.psu.edu/repos/iuc/ucsc_netfilter/ucsc_netfilter/482+galaxy0
+    tool_shed_repository:
+      changeset_revision: 5c3fa42d003f
+      name: ucsc_netfilter
+      owner: iuc
+      tool_shed: toolshed.g2.bx.psu.edu
     label: syn_net
     in:
       in_net: netsyntenic/out
@@ -548,6 +613,11 @@ steps:
     doc: Filter net to syntenic fills (UCSC netFilter -syn).
   synnet_axt:
     tool_id: toolshed.g2.bx.psu.edu/repos/iuc/ucsc_nettoaxt/ucsc_nettoaxt/482+galaxy0
+    tool_shed_repository:
+      changeset_revision: d8807bae7b3f
+      name: ucsc_nettoaxt
+      owner: iuc
+      tool_shed: toolshed.g2.bx.psu.edu
     label: synnet_axt
     in:
       in_net: syn_net/out
@@ -573,6 +643,11 @@ steps:
     doc: Convert filtered syntenic net to AXT alignments (UCSC netToAxt).
   synnet_sorted:
     tool_id: toolshed.g2.bx.psu.edu/repos/richard-burhans/ucsc_axtsort/ucsc_axtsort/482+galaxy2
+    tool_shed_repository:
+      changeset_revision: d38f0d2f4e14
+      name: ucsc_axtsort
+      owner: richard-burhans
+      tool_shed: toolshed.g2.bx.psu.edu
     label: synnet_sorted
     in:
       input: synnet_axt/out
@@ -586,6 +661,11 @@ steps:
     doc: Sort syntenic net AXT alignments by target coordinate (UCSC axtSort).
   synnet_maf:
     tool_id: toolshed.g2.bx.psu.edu/repos/iuc/ucsc_axttomaf/ucsc_axtomaf/482+galaxy1
+    tool_shed_repository:
+      changeset_revision: 92c81e03341c
+      name: ucsc_axttomaf
+      owner: iuc
+      tool_shed: toolshed.g2.bx.psu.edu
     label: synnet_maf
     in:
       in_axt: synnet_sorted/output
@@ -613,6 +693,11 @@ steps:
     doc: Convert sorted syntenic net AXT to MAF format (UCSC axtToMaf).
   rb_stitch1:
     tool_id: toolshed.g2.bx.psu.edu/repos/richard-burhans/ucsc_chainstitchid/ucsc_chainstitchid/482+galaxy1
+    tool_shed_repository:
+      changeset_revision: 5af62d1f16dd
+      name: ucsc_chainstitchid
+      owner: richard-burhans
+      tool_shed: toolshed.g2.bx.psu.edu
     label: rb_stitch1
     in:
       input: over_chain/output
@@ -626,6 +711,11 @@ steps:
     doc: Stitch liftOver chain IDs prior to query-side reciprocal-best swap (UCSC chainStitchId).
   rb_swap1:
     tool_id: toolshed.g2.bx.psu.edu/repos/iuc/ucsc_chainswap/ucsc_chainswap/482+galaxy0
+    tool_shed_repository:
+      changeset_revision: 6a7085c7777e
+      name: ucsc_chainswap
+      owner: iuc
+      tool_shed: toolshed.g2.bx.psu.edu
     label: rb_swap1
     in:
       in_chain: rb_stitch1/output
@@ -639,6 +729,11 @@ steps:
     doc: Swap target and query coordinates for query-side reciprocal-best netting (UCSC chainSwap).
   rb_sort1:
     tool_id: toolshed.g2.bx.psu.edu/repos/iuc/ucsc_chainsort/ucsc_chainsort/482+galaxy0
+    tool_shed_repository:
+      changeset_revision: 07c87c2ab74b
+      name: ucsc_chainsort
+      owner: iuc
+      tool_shed: toolshed.g2.bx.psu.edu
     label: rb_sort1
     in:
       in_chain: rb_swap1/out
@@ -653,6 +748,11 @@ steps:
     doc: Score-sort swapped chains (UCSC chainSort).
   rb_prenet_q:
     tool_id: toolshed.g2.bx.psu.edu/repos/iuc/ucsc_chainprenet/ucsc_chainprenet/482+galaxy0
+    tool_shed_repository:
+      changeset_revision: 2a417e645e61
+      name: ucsc_chainprenet
+      owner: iuc
+      tool_shed: toolshed.g2.bx.psu.edu
     label: rb_prenet_q
     in:
       in_chain: rb_sort1/out
@@ -678,6 +778,11 @@ steps:
     doc: Pre-net swapped chains in query reference coordinates (UCSC chainPreNet).
   rb_net_q:
     tool_id: toolshed.g2.bx.psu.edu/repos/iuc/ucsc_chainnet/ucsc_chainnet/482+galaxy0
+    tool_shed_repository:
+      changeset_revision: 5b65a92be96c
+      name: ucsc_chainnet
+      owner: iuc
+      tool_shed: toolshed.g2.bx.psu.edu
     label: rb_net_q
     in:
       in_chain: rb_prenet_q/out
@@ -706,6 +811,11 @@ steps:
     doc: Net swapped chains in query reference coordinates (UCSC chainNet).
   rb_syn_q:
     tool_id: toolshed.g2.bx.psu.edu/repos/iuc/ucsc_netsyntenic/ucsc_netsyntenic/482+galaxy0
+    tool_shed_repository:
+      changeset_revision: 1999f87602f7
+      name: ucsc_netsyntenic
+      owner: iuc
+      tool_shed: toolshed.g2.bx.psu.edu
     label: rb_syn_q
     in:
       in_net: rb_net_q/targetNet
@@ -719,6 +829,11 @@ steps:
     doc: Annotate query-side reciprocal-best net synteny (UCSC netSyntenic).
   rb_subset:
     tool_id: toolshed.g2.bx.psu.edu/repos/iuc/ucsc_netchainsubset/ucsc_netchainsubset/482+galaxy0
+    tool_shed_repository:
+      changeset_revision: 794cf52edccc
+      name: ucsc_netchainsubset
+      owner: iuc
+      tool_shed: toolshed.g2.bx.psu.edu
     label: rb_subset
     in:
       in_net: rb_syn_q/out
@@ -738,6 +853,11 @@ steps:
     doc: Subset swapped chains by query-side reciprocal-best net (UCSC netChainSubset).
   rb_stitch2:
     tool_id: toolshed.g2.bx.psu.edu/repos/richard-burhans/ucsc_chainstitchid/ucsc_chainstitchid/482+galaxy1
+    tool_shed_repository:
+      changeset_revision: 5af62d1f16dd
+      name: ucsc_chainstitchid
+      owner: richard-burhans
+      tool_shed: toolshed.g2.bx.psu.edu
     label: rb_stitch2
     in:
       input: rb_subset/out
@@ -751,6 +871,11 @@ steps:
     doc: Stitch query-side reciprocal-best chain IDs (UCSC chainStitchId).
   rb_swap2:
     tool_id: toolshed.g2.bx.psu.edu/repos/iuc/ucsc_chainswap/ucsc_chainswap/482+galaxy0
+    tool_shed_repository:
+      changeset_revision: 6a7085c7777e
+      name: ucsc_chainswap
+      owner: iuc
+      tool_shed: toolshed.g2.bx.psu.edu
     label: rb_swap2
     in:
       in_chain: rb_stitch2/output
@@ -764,6 +889,11 @@ steps:
     doc: Swap coordinates back to target reference frame (UCSC chainSwap).
   rb_chain:
     tool_id: toolshed.g2.bx.psu.edu/repos/iuc/ucsc_chainsort/ucsc_chainsort/482+galaxy0
+    tool_shed_repository:
+      changeset_revision: 07c87c2ab74b
+      name: ucsc_chainsort
+      owner: iuc
+      tool_shed: toolshed.g2.bx.psu.edu
     label: rb_chain
     in:
       in_chain: rb_swap2/out
@@ -778,6 +908,11 @@ steps:
     doc: Score-sort reciprocal-best chains in target reference frame (UCSC chainSort).
   rb_prenet_t:
     tool_id: toolshed.g2.bx.psu.edu/repos/iuc/ucsc_chainprenet/ucsc_chainprenet/482+galaxy0
+    tool_shed_repository:
+      changeset_revision: 2a417e645e61
+      name: ucsc_chainprenet
+      owner: iuc
+      tool_shed: toolshed.g2.bx.psu.edu
     label: rb_prenet_t
     in:
       in_chain: rb_chain/out
@@ -803,6 +938,11 @@ steps:
     doc: Pre-net reciprocal-best chains in target reference coordinates (UCSC chainPreNet).
   rb_net_t:
     tool_id: toolshed.g2.bx.psu.edu/repos/iuc/ucsc_chainnet/ucsc_chainnet/482+galaxy0
+    tool_shed_repository:
+      changeset_revision: 5b65a92be96c
+      name: ucsc_chainnet
+      owner: iuc
+      tool_shed: toolshed.g2.bx.psu.edu
     label: rb_net_t
     in:
       in_chain: rb_prenet_t/out
@@ -831,6 +971,11 @@ steps:
     doc: Net reciprocal-best chains in target reference coordinates (UCSC chainNet).
   rb_net:
     tool_id: toolshed.g2.bx.psu.edu/repos/iuc/ucsc_netsyntenic/ucsc_netsyntenic/482+galaxy0
+    tool_shed_repository:
+      changeset_revision: 1999f87602f7
+      name: ucsc_netsyntenic
+      owner: iuc
+      tool_shed: toolshed.g2.bx.psu.edu
     label: rb_net
     in:
       in_net: rb_net_t/targetNet
@@ -844,6 +989,11 @@ steps:
     doc: Annotate final target-side reciprocal-best net synteny (UCSC netSyntenic).
   rbest_axt:
     tool_id: toolshed.g2.bx.psu.edu/repos/iuc/ucsc_nettoaxt/ucsc_nettoaxt/482+galaxy0
+    tool_shed_repository:
+      changeset_revision: d8807bae7b3f
+      name: ucsc_nettoaxt
+      owner: iuc
+      tool_shed: toolshed.g2.bx.psu.edu
     label: rbest_axt
     in:
       in_net: rb_net/out
@@ -869,6 +1019,11 @@ steps:
     doc: Convert reciprocal-best net to AXT alignments (UCSC netToAxt).
   rbest_sorted:
     tool_id: toolshed.g2.bx.psu.edu/repos/richard-burhans/ucsc_axtsort/ucsc_axtsort/482+galaxy2
+    tool_shed_repository:
+      changeset_revision: d38f0d2f4e14
+      name: ucsc_axtsort
+      owner: richard-burhans
+      tool_shed: toolshed.g2.bx.psu.edu
     label: rbest_sorted
     in:
       input: rbest_axt/out
@@ -882,6 +1037,11 @@ steps:
     doc: Sort reciprocal-best AXT alignments by target coordinate (UCSC axtSort).
   rbest_maf:
     tool_id: toolshed.g2.bx.psu.edu/repos/iuc/ucsc_axttomaf/ucsc_axtomaf/482+galaxy1
+    tool_shed_repository:
+      changeset_revision: 92c81e03341c
+      name: ucsc_axttomaf
+      owner: iuc
+      tool_shed: toolshed.g2.bx.psu.edu
     label: rbest_maf
     in:
       in_axt: rbest_sorted/output
