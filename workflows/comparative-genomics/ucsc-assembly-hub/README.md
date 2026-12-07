@@ -27,6 +27,17 @@ This workflow builds the core binary track and manifest artifacts needed to publ
 - **Gene annotation BigBed tracks** (`list` of `bigbed`)
 - **Hub genomes definition** (`txt`, `genomes.txt`)
 
+## Fixed Settings
+
+- **MAF normalization**: `process_maf` keeps only alignment blocks that contain the **Reference genome identifier**, puts the reference `s`-line first, and sorts blocks by reference coordinates.
+- **BED sorting**: every BED intermediate is sorted by chromosome (column 1, alphabetical, ascending) and then by start (column 2, numeric, ascending) before compilation.
+- **BigBed compilation**: `ucsc_bedtobigbed` always runs with tab-separated input and these types: `bed3+1` with the bigMaf autoSql schema, `bed6+6` with the bigChain autoSql schema, `bed4+1` with the bigLink autoSql schema, and `bed12` (no autoSql schema) for gene annotations.
+- **Chromosome sizes**: bigMaf and gene annotation tracks use **Reference chromosome sizes**; bigChain and bigLink tracks use the target `chrom.sizes` that `chain_to_bigChain` derives from each chain's header.
+
+## Test Data
+
+The test uses tiny, self-contained fixtures in `test-data/`: a small FASTA and GFF3 on toy chromosomes, a two-block MAF whose second block contains the reference assembly `GCA_900093555.2`, a single directed chain, a two-assembly metadata TSV (*Plasmodium vivax* PvP01 and Sal-I), and the standard UCSC bigMaf, bigChain and bigLink autoSql schemas.
+
 ## Known Staging Scope & Post-Workflow Steps
 
 This workflow generates all individual binary track collections and `genomes.txt`, but does **not** materialize the final static HTTP directory tree (`hub.txt`, per-assembly `trackDb.txt` via `build_trackdb`, and post-staging validation via `ucsc_hubcheck`), because Galaxy collections do not represent heterogeneous nested directory trees on disk. Stage the emitted outputs into the hub directory layout and run `ucsc_hubcheck` against the published `hub.txt` URL as the final verification gate.
