@@ -1,8 +1,8 @@
 # Pairwise MAF Split and Regroup for Multiz Roast
 
-This workflow is Part 1 of the three-stage multiple alignment and UCSC `bigMaf` hub track pipeline (`multiz-roast-split` → `multiz-roast` → `multiz-roast-track`).
+This workflow is Part 1 of the three-stage multiple alignment and UCSC `bigMaf` hub track pipeline (`multiz-roast-split` → [`multiz-roast`](../multiz-roast/) → [`multiz-roast-track`](../multiz-roast-track/)).
 
-For each species' pairwise MAF alignment, it prefixes target and query rows with species names (`maf_name_rows`), splits the MAF along a reference BED cut list (`ucsc_mafsplit_bed`), and transposes the resulting `species:piece` collection into `piece:species` via Galaxy's native `__APPLY_RULES__` tool so `multiz-roast` can process each genomic piece independently.
+For each species' pairwise MAF alignment, it prefixes target and query rows with species names (`maf_name_rows`), splits the MAF along a reference BED cut list (`ucsc_mafsplit_bed`), and transposes the resulting `species:piece` collection into `piece:species` via Galaxy's native `__APPLY_RULES__` tool so [`multiz-roast`](../multiz-roast/) can process each genomic piece independently.
 
 ## Inputs
 
@@ -15,7 +15,7 @@ For each species' pairwise MAF alignment, it prefixes target and query rows with
 
 ## Outputs
 
-- **Regrouped MAF pieces** (`list:list` collection of `maf`, `piece:species`): Durable partitioned pairwise MAFs ready for `multiz-roast`.
+- **Regrouped MAF pieces** (`list:list` collection of `maf`, `piece:species`): Durable partitioned pairwise MAFs ready for [`multiz-roast`](../multiz-roast/).
 
 Each outer element is a genomic piece named by UCSC `mafSplit` (for example `NC_044376.1.00`); reference sequences without a cut are bundled into the `small.00` piece. Each inner element is one pairwise alignment, keyed by the element identifier of the input MAF.
 
