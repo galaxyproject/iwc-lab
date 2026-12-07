@@ -16,3 +16,13 @@ It regroups piece-wise `multiz-roast` MAF outputs (`<sequence>.<NN>`) by referen
 
 - **Per-sequence multiple alignments** (`list` collection of `maf`): One coordinate-ordered MAF per reference sequence.
 - **UCSC bigMaf track** (`bigbed`): Whole-genome `bed3+1` `bigMaf` BigBed track ready for a UCSC assembly hub.
+
+## Fixed settings and input requirements
+
+- Pieces are grouped by splitting each element identifier on its last `.` followed by digits (`^(.*)\.([0-9]+)$`), so every element identifier must end in `.<digits>`.
+- Species names are restored with `maf_name_rows` in species mode; the rename map must start with a `from<TAB>to` header row.
+- The BigBed is built with `bedToBigBed -type=bed3+1` and tab-separated input, as the UCSC `bigMaf` format requires. Every sequence present in the alignments must be listed in the reference chromosome sizes.
+
+## Test data
+
+The test uses two `multiz-roast` pieces of human `chr21` (`chr21.00`, `chr21.01`) with `hg38` as the reference species, a one-line `hg38` chromosome sizes file for `chr21`, a one-entry species rename map, and a bigMaf autoSql schema.
