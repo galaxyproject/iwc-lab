@@ -21,4 +21,16 @@ This workflow profiles a multi-genome comparative panel before launching expensi
 ## Notes
 
 - BUSCO requires a cached `busco_database` data table on the target Galaxy instance matching the chosen **BUSCO lineage**.
-- Additional BRC helper tools for all-vs-all self-pair diagonal filtering (`collection_self_pairs`), strict ordered-pair relabelling (`collection_relabel_map`), and TOGA2 anchor preparation (`anchor_prep`) are submitted separately to `galaxyproject/tools-iwc-lab`.
+- Element identifiers of **Genome assemblies** name the panel members in every similarity matrix, index, and chromosome sizes table; give each assembly a short, unique name before running the workflow.
+- **Annotated proteomes** are processed independently of the assemblies (nothing joins the two collections); reuse the assembly element identifiers so BUSCO results line up with panel members. Members without a proteome are absent from the BUSCO outputs.
+
+## Fixed settings
+
+- `sourmash sketch`: DNA signatures with scaled MinHash (`scaled=1000`), no abundance tracking, seed 42.
+- `sourmash compare`: one run with default Jaccard similarity and one with `--max-containment`.
+- `BUSCO`: protein mode (`-m prot`) with e-value cutoff `0.001`; only the short summary is kept.
+- Chromosome sizes are columns 1 and 2 of each `.fai` index.
+
+## Test data
+
+The test uses two 20 kb slices of chromosome `cs10` as the genome assemblies `sampleA` (two slices) and `sampleB` (one slice), and a two-protein FASTA as the proteome of `sampleA`, with the `eukaryota_odb10` BUSCO lineage.
