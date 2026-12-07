@@ -17,7 +17,7 @@ Low-complexity intervals from DustMasker, WindowMasker, and tantan are annotated
 
 ## Outputs
 
-- **Soft-masked assemblies** (`list` of `fasta`): Soft-masked genomes ready for pairwise alignment (`growler-ucsc-pair` / `growler-ucsc-panel`).
+- **Soft-masked assemblies** (`list` of `fasta`): Soft-masked genomes ready for pairwise alignment ([`growler-ucsc-pair`](../growler-ucsc-pair/) / [`growler-ucsc-panel`](../growler-ucsc-panel/)).
 - **FASTA indexes** (`list` of `fai`) and **Chromosome sizes** (`list` of `tabular`): Indexes and two-column `chrom.sizes` tables.
 - **DustMasker / WindowMasker / Tantan / FasTAN BED6 tracks** (`list` of `bed`/`bed6`): Per-masker repeat tracks suitable for UCSC assembly hubs.
 - **Masking coverage table** (`tabular`) and **Masking MultiQC report** (`html`): Per-assembly percent-masked proportions across all four maskers and their union.
