@@ -42,4 +42,4 @@ The test uses tiny, self-contained fixtures in `test-data/`: a small FASTA and G
 
 This workflow generates all individual binary track collections and `genomes.txt`, but does **not** materialize the final static HTTP directory tree (`hub.txt`, per-assembly `trackDb.txt` via `build_trackdb`, and post-staging validation via `ucsc_hubcheck`), because Galaxy collections do not represent heterogeneous nested directory trees on disk. Stage the emitted outputs into the hub directory layout and run `ucsc_hubcheck` against the published `hub.txt` URL as the final verification gate.
 
-For large reference-guided `multiz roast` runs split across chromosome pieces, see the companion `wfi-split` → `multiz-roast` → `wfi-track` pipeline for building the `bigMaf` track directly from pieces.
+For large reference-guided `multiz roast` runs split across chromosome pieces, see the companion `multiz-roast-split` → `multiz-roast` → `multiz-roast-track` pipeline for building the `bigMaf` track directly from pieces.
