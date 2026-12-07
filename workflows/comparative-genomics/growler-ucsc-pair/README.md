@@ -17,7 +17,17 @@ It produces both **syntenic-net MAF** (recommended for closely related genomes f
 - **All chains** (`chain`)
 - **Syntenic net** (`net`), **LiftOver chain** (`chain`), **Filtered syntenic net** (`net`), and **Syntenic net MAF** (`maf`)
 - **Reciprocal-best chain** (`chain`), **Reciprocal-best net** (`net`), and **Reciprocal-best MAF** (`maf`)
+- **LASTZ LAV alignments** (`lav`, one per KegAlign pair element): the raw alignment record. For whole-genome pairs it is by far the largest output, so keep it only if you need LAV downstream.
 
-## Hardware / CI Requirement
+## Fixed settings
 
-- The `kegalign` seeding step requires a **CUDA GPU** runner. On CPU-only CI runners (such as default GitHub Actions `ubuntu-latest`), `planemo test` cannot execute `kegalign`; run workflow tests on a GPU-enabled Galaxy instance.
+- The KegAlign seed is fixed to `12of19` (the tool default). Galaxy needs the seed's conditional case when the workflow is defined, so it cannot be a workflow input; changing the seed means editing the workflow.
+- KegAlign aligns both strands and emits pair files for the mapped LASTZ step; the KegAlign `--format` setting does not affect the LAV that LASTZ writes.
+
+## Hardware Requirement
+
+- The `kegalign` seeding step requires a Galaxy server with a **CUDA GPU** destination. It cannot run on CPU-only servers, including default CPU-only CI runners.
+
+## Test data
+
+The test aligns two small soft-masked sequences with their chromosome sizes, a LASTZ scoring matrix and a UCSC linear gap table.
