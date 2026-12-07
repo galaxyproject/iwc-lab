@@ -1,6 +1,6 @@
-# Pairwise MAF Split and Regroup for Multiz Roast (WF-I Split)
+# Pairwise MAF Split and Regroup for Multiz Roast
 
-This workflow is Part 1 of the three-stage WF-I multiple alignment and UCSC `bigMaf` hub track pipeline (`wfi-split` → `multiz-roast` → `wfi-track`).
+This workflow is Part 1 of the three-stage multiple alignment and UCSC `bigMaf` hub track pipeline (`multiz-roast-split` → `multiz-roast` → `multiz-roast-track`).
 
 For each species' pairwise MAF alignment, it prefixes target and query rows with species names (`maf_name_rows`), splits the MAF along a reference BED cut list (`ucsc_mafsplit_bed`), and transposes the resulting `species:piece` collection into `piece:species` via Galaxy's native `__APPLY_RULES__` tool so `multiz-roast` can process each genomic piece independently.
 
