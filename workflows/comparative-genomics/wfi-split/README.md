@@ -16,3 +16,18 @@ For each species' pairwise MAF alignment, it prefixes target and query rows with
 ## Outputs
 
 - **Regrouped MAF pieces** (`list:list` collection of `maf`, `piece:species`): Durable partitioned pairwise MAFs ready for `multiz-roast`.
+
+Each outer element is a genomic piece named by UCSC `mafSplit` (for example `NC_044376.1.00`); reference sequences without a cut are bundled into the `small.00` piece. Each inner element is one pairwise alignment, keyed by the element identifier of the input MAF.
+
+## Fixed settings
+
+- The MAF row-naming step runs in `forward` mode: row 1 of each block is prefixed with `<reference>.<sequence>` and row 2 with `<species>.<hub sequence>`, by row position.
+- The `species:piece` to `piece:species` transposition uses Galaxy's built-in Apply rules tool and cannot be configured.
+
+## Input requirements
+
+- **Pairwise synNet MAFs** and **Species name tables** must carry the same element identifiers, because the row-naming step maps over both collections in parallel.
+
+## Test data
+
+The test takes two small pairwise MAFs (`FL02` and `79X` against the `cs10` reference), names their rows, splits them at a single cut on `NC_044376.1`, and checks that the `NC_044376.1.00` piece contains correctly prefixed `cs10` and `FL02` rows.
