@@ -10,6 +10,7 @@ This workflow profiles a multi-genome comparative panel before launching expensi
 
 - **Genome assemblies** (`list` of `fasta`): Panel assemblies keyed by member name.
 - **Annotated proteomes** (`list` of `fasta`): Protein FASTAs (one protein per gene) for annotated members of the panel.
+- **BUSCO database** (`string`): Cached BUSCO database on the target Galaxy instance that contains the chosen lineage (for example `v5` for odb10 lineages). Galaxy otherwise picks the first database it has, which may not contain the lineage.
 - **BUSCO lineage** (`string`): Cached BUSCO lineage dataset name available on the target Galaxy instance (e.g. `apicomplexa_odb12`, `saccharomycetes_odb10`, `eukaryota_odb10`).
 
 ## Outputs
@@ -20,7 +21,7 @@ This workflow profiles a multi-genome comparative panel before launching expensi
 
 ## Notes
 
-- BUSCO requires a cached `busco_database` data table on the target Galaxy instance matching the chosen **BUSCO lineage**.
+- BUSCO requires a cached `busco_database` data table on the target Galaxy instance whose **BUSCO database** entry contains the chosen **BUSCO lineage**.
 - Element identifiers of **Genome assemblies** name the panel members in every similarity matrix, index, and chromosome sizes table; give each assembly a short, unique name before running the workflow.
 - **Annotated proteomes** are processed independently of the assemblies (nothing joins the two collections); reuse the assembly element identifiers so BUSCO results line up with panel members. Members without a proteome are absent from the BUSCO outputs.
 
@@ -33,4 +34,4 @@ This workflow profiles a multi-genome comparative panel before launching expensi
 
 ## Test data
 
-The test uses two 20 kb slices of chromosome `cs10` as the genome assemblies `sampleA` (two slices) and `sampleB` (one slice), and a two-protein FASTA as the proteome of `sampleA`, with the `eukaryota_odb10` BUSCO lineage.
+The test uses two 20 kb slices of chromosome `cs10` as the genome assemblies `sampleA` (two slices) and `sampleB` (one slice), and a two-protein FASTA as the proteome of `sampleA`, with the `eukaryota_odb10` BUSCO lineage from the `v5` database.
