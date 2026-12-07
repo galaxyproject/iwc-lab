@@ -18,7 +18,7 @@ Element identifiers are extracted inside Galaxy using `collection_element_identi
 ## Notes and Limitations
 
 - `tba` re-scores multi-way merges with its built-in `HOXD70` scoring matrix and assumes collinearity within alignment blocks.
-- When aligning reference-anchored panels or very large numbers of genomes where all-vs-all `N*(N-1)` pairwise alignment is impractical, prefer the reference-guided `multiz-roast` workflow (`multiz-roast-split` → `multiz-roast` → `multiz-roast-track`).
+- When aligning reference-anchored panels or very large numbers of genomes where all-vs-all `N*(N-1)` pairwise alignment is impractical, prefer the reference-guided [`multiz-roast`](../multiz-roast/) workflow ([`multiz-roast-split`](../multiz-roast-split/) → [`multiz-roast`](../multiz-roast/) → [`multiz-roast-track`](../multiz-roast-track/)).
 
 ## Test data
 
