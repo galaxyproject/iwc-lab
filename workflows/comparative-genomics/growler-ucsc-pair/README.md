@@ -2,11 +2,11 @@
 
 This workflow aligns a pair of soft-masked genome assemblies (`Target genome FASTA` × `Query genome FASTA`) using GPU-accelerated `KegAlign` seeding, mapped `growler_lastz_lav` gapped extension, and UCSC kent `doBlastzChainNet.pl` + `doRecipBest.pl` chaining and netting steps.
 
-It produces both **syntenic-net MAF** (recommended for closely related genomes feeding `multiz-roast-split` / `multiz-roast`) and **reciprocal-best MAF** (recommended for reference-free `multiz-tba` across divergent species), alongside liftOver chains (`over.chain`), reciprocal-best chains/nets, and all-chains.
+It produces both **syntenic-net MAF** (recommended for closely related genomes feeding [`multiz-roast-split`](../multiz-roast-split/) / [`multiz-roast`](../multiz-roast/)) and **reciprocal-best MAF** (recommended for reference-free [`multiz-tba`](../multiz-tba/) across divergent species), alongside liftOver chains (`over.chain`), reciprocal-best chains/nets, and all-chains.
 
 ## Inputs
 
-- **Target genome FASTA** / **Query genome FASTA** (`fasta`): Soft-masked genome assemblies (e.g. from `genome-softmasking`).
+- **Target genome FASTA** / **Query genome FASTA** (`fasta`): Soft-masked genome assemblies (e.g. from [`genome-softmasking`](../genome-softmasking/)).
 - **Target chromosome sizes** / **Query chromosome sizes** (`tabular`): Two-column `chrom.sizes` files (`chrom<TAB>length`).
 - **LASTZ scoring matrix** (`tabular`): LASTZ scoring matrix (e.g. `HOXD70`, `HoxD55`, or clade-specific matrix).
 - **axtChain linear gap table** (`tabular`): UCSC `medium.lineargap` or `loose.lineargap` gap-cost file.
