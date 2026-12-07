@@ -1,6 +1,6 @@
 # One-to-Many Whole-Genome Alignment Panel with KegAlign and UCSC Chain/Net (Growler Panel)
 
-This workflow aligns a single soft-masked reference genome (`Target genome FASTA`) against a list collection of soft-masked query genomes (`Query genome FASTAs`) in one flat Galaxy workflow, emitting per-query collections of chains, nets, syntenic-net MAFs (ready for `multiz-roast-split` → `multiz-roast` → `multiz-roast-track`), and reciprocal-best MAFs.
+This workflow aligns a single soft-masked reference genome (`Target genome FASTA`) against a list collection of soft-masked query genomes (`Query genome FASTAs`) in one flat Galaxy workflow, emitting per-query collections of chains, nets, syntenic-net MAFs (ready for [`multiz-roast-split`](../multiz-roast-split/) → [`multiz-roast`](../multiz-roast/) → [`multiz-roast-track`](../multiz-roast-track/)), and reciprocal-best MAFs.
 
 Seeding and gap-free extension run on the GPU with KegAlign; gapped extension runs with LASTZ over each KegAlign pair file. Everything after that follows the UCSC kent `doBlastzChainNet.pl` (chain, net, syntenic net, liftOver chain, syntenic-net MAF) and `doRecipBest.pl` (reciprocal-best chains, nets and MAF) scripts, wired in their order.
 
