@@ -1,11 +1,6 @@
 [
     {
         "version": 1.2,
-        "workflows": [],
-        "path": "./workflows/comparative-genomics/multiz-tba"
-    },
-    {
-        "version": 1.2,
         "workflows": [
             {
                 "name": "main",
@@ -319,5 +314,428 @@
             }
         ],
         "path": "./workflows/epigenetics/average-bigwig-between-replicates"
+    },
+    {
+        "version": 1.2,
+        "workflows": [
+            {
+                "name": "main",
+                "subclass": "Galaxy",
+                "publish": true,
+                "primaryDescriptorPath": "/multiz-tba.gxwf.yml",
+                "testParameterFiles": [
+                    "/multiz-tba.gxwf-tests.yml"
+                ],
+                "authors": [
+                    {
+                        "name": "Richard Burhans",
+                        "orcid": "0009-0006-5949-0958"
+                    }
+                ],
+                "definition": {
+                    "name": "Reference-Free Multiple Genome Alignment (multiz TBA)",
+                    "a_galaxy_workflow": "true",
+                    "format-version": "0.1",
+                    "annotation": "This workflow builds a reference-free multiple genome alignment (MAF) from a\ncollection of species genome assemblies (FASTA), a collection of ordered\npairwise reciprocal-best MAF alignments, and a rooted Newick guide tree using\nmultiz TBA. Element identifiers are extracted in Galaxy with\ncollection_element_identifiers so unprefixed FASTA headers and MAF s-lines\nare prefixed with <species>. inside the multiz_tba job without downloading,\nediting, or re-uploading data.\n",
+                    "tags": [
+                        "comparative-genomics",
+                        "whole-genome-alignment",
+                        "multiz",
+                        "tba",
+                        "maf"
+                    ],
+                    "license": "MIT",
+                    "release": "0.1",
+                    "uuid": "2d1b1e70-45ec-4822-b823-adc231fe0546",
+                    "creator": [
+                        {
+                            "name": "Richard Burhans",
+                            "identifier": "https://orcid.org/0009-0006-5949-0958",
+                            "class": "Person"
+                        }
+                    ],
+                    "comments": [],
+                    "steps": {
+                        "0": {
+                            "id": 0,
+                            "name": "Species genome assemblies",
+                            "type": "data_collection_input",
+                            "label": "Species genome assemblies",
+                            "annotation": "List collection of genome FASTA files, one per species in the guide tree. Element identifiers name each species (or match column 1 of the optional identifier to species map).",
+                            "tool_state": "{\"name\": \"Species genome assemblies\", \"collection_type\": \"list\"}",
+                            "position": {
+                                "top": 0,
+                                "left": 0
+                            },
+                            "input_connections": {},
+                            "inputs": [
+                                {
+                                    "name": "Species genome assemblies",
+                                    "description": ""
+                                }
+                            ],
+                            "outputs": [],
+                            "workflow_outputs": [],
+                            "post_job_actions": {}
+                        },
+                        "1": {
+                            "id": 1,
+                            "name": "Pairwise reciprocal-best MAFs",
+                            "type": "data_collection_input",
+                            "label": "Pairwise reciprocal-best MAFs",
+                            "annotation": "List collection of all N*(N-1) ordered pairwise MAF files (both A.B and B.A directions). Element identifiers encode the ordered pair (sp1__sp2, sp1.sp2, or sp1_sp2).",
+                            "tool_state": "{\"name\": \"Pairwise reciprocal-best MAFs\", \"collection_type\": \"list\"}",
+                            "position": {
+                                "top": 140,
+                                "left": 0
+                            },
+                            "input_connections": {},
+                            "inputs": [
+                                {
+                                    "name": "Pairwise reciprocal-best MAFs",
+                                    "description": ""
+                                }
+                            ],
+                            "outputs": [],
+                            "workflow_outputs": [],
+                            "post_job_actions": {}
+                        },
+                        "2": {
+                            "id": 2,
+                            "name": "Species guide tree",
+                            "type": "data_input",
+                            "label": "Species guide tree",
+                            "annotation": "Rooted Newick guide tree giving the TBA progressive merge order. Branch lengths and internal labels are stripped; leaf names must match [A-Za-z][A-Za-z0-9_]* without maf or eof.",
+                            "tool_state": "{\"name\": \"Species guide tree\", \"format\": [\"newick\"]}",
+                            "position": {
+                                "top": 280,
+                                "left": 0
+                            },
+                            "input_connections": {},
+                            "inputs": [
+                                {
+                                    "name": "Species guide tree",
+                                    "description": ""
+                                }
+                            ],
+                            "outputs": [],
+                            "workflow_outputs": [],
+                            "post_job_actions": {}
+                        },
+                        "3": {
+                            "id": 3,
+                            "name": "Identifier to species map",
+                            "type": "data_input",
+                            "label": "Identifier to species map",
+                            "annotation": "Optional 2-column TSV (collection_id<TAB>tree_leaf_name) mapping raw collection identifiers (such as NCBI accessions containing dots like GCA_032713075.1) to TBA-safe leaf names in the guide tree.",
+                            "tool_state": "{\"name\": \"Identifier to species map\", \"optional\": true, \"format\": [\"tabular\"]}",
+                            "position": {
+                                "top": 420,
+                                "left": 0
+                            },
+                            "input_connections": {},
+                            "inputs": [
+                                {
+                                    "name": "Identifier to species map",
+                                    "description": ""
+                                }
+                            ],
+                            "outputs": [],
+                            "workflow_outputs": [],
+                            "post_job_actions": {}
+                        },
+                        "4": {
+                            "id": 4,
+                            "name": "toolshed.g2.bx.psu.edu/repos/iuc/collection_element_identifiers/collection_element_identifiers/0.0.3",
+                            "type": "tool",
+                            "label": "extract_species_identifiers",
+                            "annotation": "Extracts the ordered element identifiers of the species FASTA collection so multiz_tba can prefix unprefixed FASTA headers in-job.",
+                            "tool_state": "{\"__page__\": 0}",
+                            "tool_id": "toolshed.g2.bx.psu.edu/repos/iuc/collection_element_identifiers/collection_element_identifiers/0.0.3",
+                            "tool_version": "0.0.3",
+                            "tool_shed_repository": {
+                                "name": "collection_element_identifiers",
+                                "changeset_revision": "3e27acfa4830",
+                                "owner": "iuc",
+                                "tool_shed": "toolshed.g2.bx.psu.edu"
+                            },
+                            "position": {
+                                "top": 0,
+                                "left": 300
+                            },
+                            "input_connections": {
+                                "input_collection": [
+                                    {
+                                        "id": 0,
+                                        "output_name": "output"
+                                    }
+                                ]
+                            },
+                            "inputs": [],
+                            "outputs": [],
+                            "workflow_outputs": [],
+                            "post_job_actions": {}
+                        },
+                        "5": {
+                            "id": 5,
+                            "name": "toolshed.g2.bx.psu.edu/repos/iuc/collection_element_identifiers/collection_element_identifiers/0.0.3",
+                            "type": "tool",
+                            "label": "extract_pairwise_identifiers",
+                            "annotation": "Extracts the ordered element identifiers of the pairwise MAF collection so multiz_tba can pair each MAF with its ordered species pair and prefix unprefixed s-lines in-job.",
+                            "tool_state": "{\"__page__\": 0}",
+                            "tool_id": "toolshed.g2.bx.psu.edu/repos/iuc/collection_element_identifiers/collection_element_identifiers/0.0.3",
+                            "tool_version": "0.0.3",
+                            "tool_shed_repository": {
+                                "name": "collection_element_identifiers",
+                                "changeset_revision": "3e27acfa4830",
+                                "owner": "iuc",
+                                "tool_shed": "toolshed.g2.bx.psu.edu"
+                            },
+                            "position": {
+                                "top": 160,
+                                "left": 300
+                            },
+                            "input_connections": {
+                                "input_collection": [
+                                    {
+                                        "id": 1,
+                                        "output_name": "output"
+                                    }
+                                ]
+                            },
+                            "inputs": [],
+                            "outputs": [],
+                            "workflow_outputs": [],
+                            "post_job_actions": {}
+                        },
+                        "6": {
+                            "id": 6,
+                            "name": "toolshed.g2.bx.psu.edu/repos/richard-burhans/multiz_tba/multiz_tba/11.10+galaxy0",
+                            "type": "tool",
+                            "label": "run_multiz_tba",
+                            "annotation": "Stages FASTAs and pairwise MAFs (prefixing unprefixed headers and s-lines on the fly from the extracted element identifiers and optional species map) and runs multiz TBA.",
+                            "tool_state": "{\"__page__\": 0}",
+                            "tool_id": "toolshed.g2.bx.psu.edu/repos/richard-burhans/multiz_tba/multiz_tba/11.10+galaxy0",
+                            "tool_version": "11.10+galaxy0",
+                            "tool_shed_repository": {
+                                "name": "multiz_tba",
+                                "changeset_revision": "4f4edab0e9bd",
+                                "owner": "richard-burhans",
+                                "tool_shed": "toolshed.g2.bx.psu.edu"
+                            },
+                            "position": {
+                                "top": 140,
+                                "left": 620
+                            },
+                            "input_connections": {
+                                "sequences": [
+                                    {
+                                        "id": 0,
+                                        "output_name": "output"
+                                    }
+                                ],
+                                "pairwise": [
+                                    {
+                                        "id": 1,
+                                        "output_name": "output"
+                                    }
+                                ],
+                                "tree": [
+                                    {
+                                        "id": 2,
+                                        "output_name": "output"
+                                    }
+                                ],
+                                "sequence_ids": [
+                                    {
+                                        "id": 4,
+                                        "output_name": "output"
+                                    }
+                                ],
+                                "pairwise_ids": [
+                                    {
+                                        "id": 5,
+                                        "output_name": "output"
+                                    }
+                                ],
+                                "species_map": [
+                                    {
+                                        "id": 3,
+                                        "output_name": "output"
+                                    }
+                                ]
+                            },
+                            "inputs": [],
+                            "outputs": [],
+                            "workflow_outputs": [
+                                {
+                                    "label": "Multiple genome alignment",
+                                    "output_name": "output"
+                                }
+                            ],
+                            "post_job_actions": {
+                                "RenameDatasetActionoutput": {
+                                    "action_type": "RenameDatasetAction",
+                                    "output_name": "output",
+                                    "action_arguments": {
+                                        "newname": "multiz_tba_multiple_alignment.maf"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "workflow_job_input": {
+                    "Species genome assemblies": {
+                        "class": "Collection",
+                        "collection_type": "list",
+                        "elements": [
+                            {
+                                "class": "File",
+                                "identifier": "todo_element_name",
+                                "path": "todo_test_data_path.ext"
+                            }
+                        ]
+                    },
+                    "Pairwise reciprocal-best MAFs": {
+                        "class": "Collection",
+                        "collection_type": "list",
+                        "elements": [
+                            {
+                                "class": "File",
+                                "identifier": "todo_element_name",
+                                "path": "todo_test_data_path.ext"
+                            }
+                        ]
+                    },
+                    "Species guide tree": {
+                        "class": "File",
+                        "path": "todo_test_data_path.ext"
+                    }
+                },
+                "readme": "# Reference-Free Multiple Genome Alignment (multiz TBA)\n\nThis workflow builds a reference-free multiple genome alignment (MAF) from a collection of species genome assemblies (FASTA), a collection of all ordered pairwise reciprocal-best MAF alignments, and a rooted Newick guide tree using `multiz tba`.\n\nElement identifiers are extracted inside Galaxy using `collection_element_identifiers` so unprefixed FASTA headers and MAF `s`-lines are automatically prefixed with `<species>.` inside the `multiz_tba` job\u2014avoiding any download, manual relabelling, or re-upload.\n\n## Inputs\n\n- **Species genome assemblies** (`list` collection of `fasta`): One genome assembly per species in the guide tree. Element identifiers name each species (or match column 1 of the optional identifier-to-species map).\n- **Pairwise reciprocal-best MAFs** (`list` collection of `maf`): All `N*(N-1)` ordered pairwise MAF alignments (both `A.B` and `B.A` directions). Element identifiers encode the ordered pair (`sp1__sp2`, `sp1.sp2`, or `sp1_sp2`).\n- **Species guide tree** (`newick`): Rooted Newick tree giving the progressive merge order. Branch lengths and internal node labels are stripped; leaf names must match `[A-Za-z][A-Za-z0-9_]*` and must not contain `maf` or `eof`.\n- **Identifier to species map** (`tabular`, optional): Two-column TSV (`collection_id<TAB>tree_leaf_name`) translating raw collection identifiers (such as NCBI accessions containing dots like `GCA_032713075.1`) into TBA-safe leaf names.\n\n## Outputs\n\n- **Multiple genome alignment** (`maf`): Reference-free threaded blockset MAF produced by `multiz tba`.\n\n## Notes and Limitations\n\n- `tba` re-scores multi-way merges with its built-in `HOXD70` scoring matrix and assumes collinearity within alignment blocks.\n- When aligning reference-anchored panels or very large numbers of genomes where all-vs-all `N*(N-1)` pairwise alignment is impractical, prefer the reference-guided [`multiz-roast`](../multiz-roast/) workflow ([`multiz-roast-split`](../multiz-roast-split/) \u2192 [`multiz-roast`](../multiz-roast/) \u2192 [`multiz-roast-track`](../multiz-roast-track/)).\n\n## Test data\n\nThe bundled test (`multiz-tba.gxwf-tests.yml`) uses three 60 bp toy genomes with unprefixed FASTA headers, all six ordered pairwise MAFs with unprefixed `s`-lines, a three-leaf guide tree carrying branch lengths and a support value, and an identifier-to-species map translating accession-style collection identifiers into the tree leaf names `spA`, `spB` and `spC`. All fixtures are small local files in `test-data/`.\n\n## References\n\n- Blanchette M. et al. (2004) Aligning multiple genomic sequences with the threaded blockset aligner. *Genome Research*. https://doi.org/10.1101/gr.1933104\n",
+                "changelog": "# Changelog\n\n## [0.1] - 2026-11-23\n\nInitial release of the reference-free multiple genome alignment (`multiz TBA`) workflow with in-Galaxy element identifier extraction and optional species-map translation.\n",
+                "diagrams": "# Workflow diagrams\n\n## Reference-Free Multiple Genome Alignment (multiz TBA)\n\n```mermaid\ngraph LR\n0[\"\u2139\ufe0f Species genome assemblies\"]@{ shape: docs }\n1[\"\u2139\ufe0f Pairwise reciprocal-best MAFs\"]@{ shape: docs }\n2[\"\u2139\ufe0f Species guide tree\"]@{ shape: doc }\n3[\"\u2139\ufe0f Identifier to species map\"]@{ shape: doc }\n4[\"extract_species_identifiers\"]@{ shape: process }\n0 --> 4\n5[\"extract_pairwise_identifiers\"]@{ shape: process }\n1 --> 5\n6[\"run_multiz_tba\"]@{ shape: process }\n0 --> 6\n1 --> 6\n2 --> 6\n4 --> 6\n5 --> 6\n3 --> 6\n```\n",
+                "diagram_svg": null,
+                "updated": "2026-11-23T00:00:00",
+                "trsID": "#workflow/github.com/iwc-lab-workflows/multiz-tba/main",
+                "iwcID": "multiz-tba-main",
+                "workflowFile": "multiz-tba-main.gxwf.yml",
+                "testFile": "multiz-tba-main.gxwf-tests.yml",
+                "repoPath": "./workflows/comparative-genomics/multiz-tba",
+                "dockstore_id": 39765,
+                "categories": [],
+                "collections": [
+                    "Comparative Genomics"
+                ],
+                "doi": "10.5281/zenodo.24942652",
+                "tests": [
+                    {
+                        "doc": "Three-species reference-free TBA alignment from bare FASTAs and bare ordered pairwise MAFs using accession-style identifiers mapped via species_map.",
+                        "job": {
+                            "Species genome assemblies": {
+                                "class": "Collection",
+                                "collection_type": "list",
+                                "elements": [
+                                    {
+                                        "class": "File",
+                                        "identifier": "GCA_000001.1",
+                                        "filetype": "fasta",
+                                        "location": "https://raw.githubusercontent.com/galaxyproject/iwc-lab/main/workflows/comparative-genomics/multiz-tba/test-data/tba_spA.bare.fa"
+                                    },
+                                    {
+                                        "class": "File",
+                                        "identifier": "GCA_000002.1",
+                                        "filetype": "fasta",
+                                        "location": "https://raw.githubusercontent.com/galaxyproject/iwc-lab/main/workflows/comparative-genomics/multiz-tba/test-data/tba_spB.bare.fa"
+                                    },
+                                    {
+                                        "class": "File",
+                                        "identifier": "GCA_000003.1",
+                                        "filetype": "fasta",
+                                        "location": "https://raw.githubusercontent.com/galaxyproject/iwc-lab/main/workflows/comparative-genomics/multiz-tba/test-data/tba_spC.bare.fa"
+                                    }
+                                ]
+                            },
+                            "Pairwise reciprocal-best MAFs": {
+                                "class": "Collection",
+                                "collection_type": "list",
+                                "elements": [
+                                    {
+                                        "class": "File",
+                                        "identifier": "GCA_000001.1__GCA_000002.1",
+                                        "filetype": "maf",
+                                        "location": "https://raw.githubusercontent.com/galaxyproject/iwc-lab/main/workflows/comparative-genomics/multiz-tba/test-data/tba_spA.spB.bare.maf"
+                                    },
+                                    {
+                                        "class": "File",
+                                        "identifier": "GCA_000002.1__GCA_000001.1",
+                                        "filetype": "maf",
+                                        "location": "https://raw.githubusercontent.com/galaxyproject/iwc-lab/main/workflows/comparative-genomics/multiz-tba/test-data/tba_spB.spA.bare.maf"
+                                    },
+                                    {
+                                        "class": "File",
+                                        "identifier": "GCA_000001.1__GCA_000003.1",
+                                        "filetype": "maf",
+                                        "location": "https://raw.githubusercontent.com/galaxyproject/iwc-lab/main/workflows/comparative-genomics/multiz-tba/test-data/tba_spA.spC.bare.maf"
+                                    },
+                                    {
+                                        "class": "File",
+                                        "identifier": "GCA_000003.1__GCA_000001.1",
+                                        "filetype": "maf",
+                                        "location": "https://raw.githubusercontent.com/galaxyproject/iwc-lab/main/workflows/comparative-genomics/multiz-tba/test-data/tba_spC.spA.bare.maf"
+                                    },
+                                    {
+                                        "class": "File",
+                                        "identifier": "GCA_000002.1__GCA_000003.1",
+                                        "filetype": "maf",
+                                        "location": "https://raw.githubusercontent.com/galaxyproject/iwc-lab/main/workflows/comparative-genomics/multiz-tba/test-data/tba_spB.spC.bare.maf"
+                                    },
+                                    {
+                                        "class": "File",
+                                        "identifier": "GCA_000003.1__GCA_000002.1",
+                                        "filetype": "maf",
+                                        "location": "https://raw.githubusercontent.com/galaxyproject/iwc-lab/main/workflows/comparative-genomics/multiz-tba/test-data/tba_spC.spB.bare.maf"
+                                    }
+                                ]
+                            },
+                            "Species guide tree": {
+                                "class": "File",
+                                "filetype": "newick",
+                                "location": "https://raw.githubusercontent.com/galaxyproject/iwc-lab/main/workflows/comparative-genomics/multiz-tba/test-data/tba_3sp.nh"
+                            },
+                            "Identifier to species map": {
+                                "class": "File",
+                                "filetype": "tabular",
+                                "location": "https://raw.githubusercontent.com/galaxyproject/iwc-lab/main/workflows/comparative-genomics/multiz-tba/test-data/tba_species_map.tsv"
+                            }
+                        },
+                        "outputs": {
+                            "Multiple genome alignment": {
+                                "asserts": [
+                                    {
+                                        "that": "has_text",
+                                        "text": "##maf version="
+                                    },
+                                    {
+                                        "that": "has_text",
+                                        "text": "s spA."
+                                    },
+                                    {
+                                        "that": "has_text",
+                                        "text": "s spB."
+                                    },
+                                    {
+                                        "that": "has_text",
+                                        "text": "s spC."
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                ]
+            }
+        ],
+        "path": "./workflows/comparative-genomics/multiz-tba"
     }
 ]
