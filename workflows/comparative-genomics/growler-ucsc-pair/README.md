@@ -6,7 +6,7 @@ It produces both **syntenic-net MAF** (recommended for closely related genomes f
 
 ## Inputs
 
-- **Target genome FASTA** / **Query genome FASTA** (`fasta`): Soft-masked genome assemblies (e.g. from [`genome-softmasking`](../genome-softmasking/)).
+- **Target genome FASTA** / **Query genome FASTA** (`fasta`): Soft-masked genome assemblies (e.g. from [`genome-soft-masking`](../genome-soft-masking/)).
 - **Target chromosome sizes** / **Query chromosome sizes** (`tabular`): Two-column `chrom.sizes` files (`chrom<TAB>length`).
 - **LASTZ scoring matrix** (`tabular`): LASTZ scoring matrix (e.g. `HOXD70`, `HoxD55`, or clade-specific matrix).
 - **axtChain linear gap table** (`tabular`): UCSC `medium.lineargap` or `loose.lineargap` gap-cost file.
