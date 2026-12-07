@@ -14,6 +14,10 @@ It is Part 2 of the three-stage WF-I multiple alignment pipeline (`wfi-split` â†
 
 - **Multiple alignment pieces** (`list` collection of `maf`): One reference-guided multiple-alignment MAF per genomic piece, ready to pass to `wfi-track` for per-sequence concatenation and UCSC `bigMaf` track construction.
 
+## Test data
+
+The bundled test roasts a five-species mammalian slice of hg38 chr21 (pairwise MAFs of hg38 against `tupChi1`, `galVar1`, `mm10` and `cavPor3`) as a single piece `chr21.00`, using the `hg38.5way.nh` guide tree with `hg38` as the reference species.
+
 ## Related Workflows
 
 - **Upstream (`wfi-split`)**: Names pairwise MAF rows, splits each species MAF at a reference BED cut list, and transposes `species:piece` into `piece:species`.
