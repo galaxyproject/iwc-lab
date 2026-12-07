@@ -1,0 +1,69 @@
+- doc: One-target vs query-list Growler UCSC panel alignment test on small soft-masked sequences (requires a CUDA GPU runner for KegAlign).
+  job:
+    Target genome FASTA:
+      class: File
+      path: test-data/cs10_A.fa
+      filetype: fasta
+    Query genome FASTAs:
+      class: Collection
+      collection_type: list
+      elements:
+        - class: File
+          identifier: queryB
+          path: test-data/cs10_B.fa
+          filetype: fasta
+    Target chromosome sizes:
+      class: File
+      path: test-data/cs10_A.sizes
+      filetype: tabular
+    Query chromosome sizes:
+      class: Collection
+      collection_type: list
+      elements:
+        - class: File
+          identifier: queryB
+          path: test-data/cs10_B.sizes
+          filetype: tabular
+    LASTZ scoring matrix:
+      class: File
+      path: test-data/scores.txt
+      filetype: tabular
+    axtChain linear gap table:
+      class: File
+      path: test-data/medium.lineargap
+      filetype: tabular
+  outputs:
+    All chains:
+      class: Collection
+      element_tests:
+        queryB:
+          asserts:
+            - that: has_line_matching
+              expression: '^chain \d+ \S*cs10_12000001_12020000 \d+ \+ \d+ \d+ \S*cs10_B_synthetic \d+ \+ .*'
+            - that: has_line_matching
+              expression: '^chain \d+ \S*cs10_28000001_28020000 \d+ \+ \d+ \d+ \S*cs10_B_synthetic \d+ - .*'
+    Reciprocal-best chains:
+      class: Collection
+      element_tests:
+        queryB:
+          asserts:
+            - that: has_text
+              text: cs10_B_synthetic
+    Reciprocal-best nets:
+      class: Collection
+      element_tests:
+        queryB:
+          asserts:
+            - that: has_text
+              text: cs10_B_synthetic
+    Reciprocal-best MAFs:
+      class: Collection
+      element_tests:
+        queryB:
+          asserts:
+            - that: has_text
+              text: "##maf version=1"
+            - that: has_line_matching
+              expression: '^s \S*cs10_12000001_12020000 .*'
+            - that: has_line_matching
+              expression: '^s \S*cs10_B_synthetic .*'
