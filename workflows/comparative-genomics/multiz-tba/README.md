@@ -19,3 +19,11 @@ Element identifiers are extracted inside Galaxy using `collection_element_identi
 
 - `tba` re-scores multi-way merges with its built-in `HOXD70` scoring matrix and assumes collinearity within alignment blocks.
 - When aligning reference-anchored panels or very large numbers of genomes where all-vs-all `N*(N-1)` pairwise alignment is impractical, prefer the reference-guided `multiz-roast` workflow (`wfi-split` → `multiz-roast` → `wfi-track`).
+
+## Test data
+
+The bundled test (`multiz-tba.gxwf-tests.yml`) uses three 60 bp toy genomes with unprefixed FASTA headers, all six ordered pairwise MAFs with unprefixed `s`-lines, a three-leaf guide tree carrying branch lengths and a support value, and an identifier-to-species map translating accession-style collection identifiers into the tree leaf names `spA`, `spB` and `spC`. All fixtures are small local files in `test-data/`.
+
+## References
+
+- Blanchette M. et al. (2004) Aligning multiple genomic sequences with the threaded blockset aligner. *Genome Research*. https://doi.org/10.1101/gr.1933104
