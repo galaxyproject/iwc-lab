@@ -2,7 +2,7 @@ class: GalaxyWorkflow
 label: One-to-Many Whole-Genome Alignment Panel with KegAlign and UCSC Chain/Net (Growler Panel)
 doc: This workflow aligns one soft-masked target genome against a list collection of soft-masked query
   genomes in parallel using GPU-accelerated KegAlign seeding, mapped LASTZ gapped extension (LAV), and
-  UCSC kent doBlastzChainNet.pl / doRecipBest.pl chaining and netting, emitting per-query collections
+  UCSC kent doBlastzChainNet.pl / doRecipBest.pl chaining and netting, to generate per-query collections
   of chains, nets, syntenic-net MAFs, and reciprocal-best MAFs.
 inputs:
   Target genome FASTA:
@@ -124,34 +124,37 @@ inputs:
 outputs:
   All chains:
     outputSource: chainmergesort/out
-    doc: hg38.panTro6.all.chain analogue (a list keyed by query)
-  net:
+    doc: All anti-repeat-filtered, merged and sorted chains; the doBlastzChainNet.pl <target>.<query>.all.chain
+      equivalent (a list keyed by query)
+  Syntenic nets:
     outputSource: netsyntenic/out
-    doc: noClass.net (a list keyed by query)
+    doc: chainNet target net annotated by netSyntenic; the doBlastzChainNet.pl noClass.net equivalent (a
+      list keyed by query)
   LiftOver chains:
     outputSource: over_chain/output
     doc: the liftOver chain (a list keyed by query)
   Filtered syntenic nets:
     outputSource: syn_net/out
-    doc: (a list keyed by query)
+    doc: Syntenic net filtered with netFilter -syn (a list keyed by query)
   Syntenic net MAFs:
     outputSource: synnet_maf/out
     doc: multiz input for close genomes (a list keyed by query)
   Reciprocal-best chains:
     outputSource: rb_chain/out
-    doc: (a list keyed by query)
+    doc: doRecipBest.pl reciprocal-best chains in the target reference frame (a list keyed by query)
   Reciprocal-best nets:
     outputSource: rb_net/out
-    doc: (a list keyed by query)
+    doc: doRecipBest.pl reciprocal-best net in the target reference frame, annotated by netSyntenic (a list
+      keyed by query)
   Reciprocal-best MAFs:
     outputSource: rbest_maf/out
     doc: multiz input for other genomes (a list keyed by query)
-  lav:
+  LAV alignments:
     outputSource: lastz_lav/output
-    doc: 'per-element LAV, the raw alignment record. NOT retained by the cs10 panel: ~45 of each pair''s
-      78 GiB, purged as an intermediate once the pair is done, before the eight chain/net/MAF outputs
-      are moved off the compute host. Deliberate, and it is the only copy -- a consumer that needs LAV
-      must take it while the pair is still live. (a list keyed by query)'
+    doc: Per-element LASTZ LAV alignments, the raw alignment record from which every chain, net and MAF
+      is derived. For whole genomes it is by far the largest output; it is the only copy of the raw
+      alignments, so keep it if anything downstream needs LAV. (a list:list keyed by query, then by
+      KegAlign pair element)
 steps:
   kegalign:
     tool_id: toolshed.g2.bx.psu.edu/repos/richard-burhans/kegalign/kegalign/0.3.4+galaxy5
@@ -264,7 +267,7 @@ steps:
       left: 680
       top: 363
     tool_version: 0.0.3
-    doc: Run chunk_ids step.
+    doc: List the element identifiers of the KegAlign pair collection.
   chunk_count:
     tool_id: wc_gnu
     label: chunk_count
@@ -279,7 +282,7 @@ steps:
     position:
       left: 980
       top: 363
-    doc: Run chunk_count step.
+    doc: Count the KegAlign pair elements.
   chunk_n:
     tool_id: param_value_from_file
     label: chunk_n
@@ -293,7 +296,7 @@ steps:
     position:
       left: 1280
       top: 363
-    doc: Run chunk_n step.
+    doc: Read the pair-element count as an integer parameter.
   target_2bit_x:
     tool_id: __DUPLICATE_FILE_TO_COLLECTION__
     label: target_2bit_x
@@ -309,7 +312,7 @@ steps:
     position:
       left: 1580
       top: 363
-    doc: Run target_2bit_x step.
+    doc: Duplicate the target 2bit into a collection with one element per KegAlign pair element.
   query_2bit_x:
     tool_id: __DUPLICATE_FILE_TO_COLLECTION__
     label: query_2bit_x
@@ -325,7 +328,7 @@ steps:
     position:
       left: 1580
       top: 603
-    doc: Run query_2bit_x step.
+    doc: Duplicate the query 2bit into a collection with one element per KegAlign pair element.
   lastz_lav:
     tool_id: toolshed.g2.bx.psu.edu/repos/richard-burhans/growler_lastz_lav/growler_lastz_lav/1.04.52+galaxy5
     tool_shed_repository:
