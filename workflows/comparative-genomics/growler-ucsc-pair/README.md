@@ -2,7 +2,7 @@
 
 This workflow aligns a pair of soft-masked genome assemblies (`Target genome FASTA` × `Query genome FASTA`) using GPU-accelerated `KegAlign` seeding, mapped `growler_lastz_lav` gapped extension, and UCSC kent `doBlastzChainNet.pl` + `doRecipBest.pl` chaining and netting steps.
 
-It produces both **syntenic-net MAF** (recommended for closely related genomes feeding `wfi-split` / `multiz-roast`) and **reciprocal-best MAF** (recommended for reference-free `multiz-tba` across divergent species), alongside liftOver chains (`over.chain`), reciprocal-best chains/nets, and all-chains.
+It produces both **syntenic-net MAF** (recommended for closely related genomes feeding `multiz-roast-split` / `multiz-roast`) and **reciprocal-best MAF** (recommended for reference-free `multiz-tba` across divergent species), alongside liftOver chains (`over.chain`), reciprocal-best chains/nets, and all-chains.
 
 ## Inputs
 
