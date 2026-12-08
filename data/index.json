@@ -1,21 +1,24 @@
 [
     {
         "name": "main",
-        "trsID": "#workflow/github.com/iwc-lab-workflows/multiz-roast-track/main",
-        "iwcID": "multiz-roast-track-main",
-        "readme": "# Multiz Roast Pieces to UCSC bigMaf Track\n\nThis workflow is Part 3 of the three-stage multiple alignment and UCSC hub track pipeline ([`multiz-roast-split`](../multiz-roast-split/) \u2192 [`multiz-roast`](../multiz-roast/) \u2192 `multiz-roast-track`).\n\nIt regroups piece-wise [`multiz-roast`](../multiz-roast/) MAF outputs (`<sequence>.<NN>`) by reference sequence, concatenates each sequence's pieces in coordinate order (`maf_concat`), restores hub species names from roast-safe aliases (`maf_name_rows`), converts each sequence MAF to `bigMaf` text (`ucsc_maftobigmaf`), concatenates the text across sequences, and compiles a single UCSC `bigMaf` BigBed track (`ucsc_bedtobigbed`).\n\n## Inputs\n\n- **Roasted alignment pieces** (`list` collection of `maf`): Per-piece multiple-alignment MAFs from [`multiz-roast`](../multiz-roast/), with element identifiers matching `<sequence>.<NN>`.\n- **Reference species name** (`string`): Reference species prefix in the MAF rows.\n- **Species alias rename map** (`tabular`): Headered two-column TSV (`from<TAB>to`) translating roast-safe species aliases back to hub display names.\n- **Reference chromosome sizes** (`tabular`): Reference `chrom.sizes` (`chrom<TAB>length`).\n- **bigMaf autoSql schema** (`txt`): UCSC `bigMaf.as` autoSql definition.\n\n## Outputs\n\n- **Per-sequence multiple alignments** (`list` collection of `maf`): One coordinate-ordered MAF per reference sequence.\n- **UCSC bigMaf track** (`bigbed`): Whole-genome `bed3+1` `bigMaf` BigBed track ready for a UCSC assembly hub.\n\n## Fixed settings and input requirements\n\n- Pieces are grouped by splitting each element identifier on its last `.` followed by digits (`^(.*)\\.([0-9]+)$`), so every element identifier must end in `.<digits>`.\n- Species names are restored with `maf_name_rows` in species mode; the rename map must start with a `from<TAB>to` header row.\n- The BigBed is built with `bedToBigBed -type=bed3+1` and tab-separated input, as the UCSC `bigMaf` format requires. Every sequence present in the alignments must be listed in the reference chromosome sizes.\n\n## Test data\n\nThe test uses two [`multiz-roast`](../multiz-roast/) pieces of human `chr21` (`chr21.00`, `chr21.01`) with `hg38` as the reference species, a one-line `hg38` chromosome sizes file for `chr21`, a one-entry species rename map, and a bigMaf autoSql schema.\n",
-        "updated": "2026-11-23T00:00:00",
+        "trsID": "#workflow/github.com/iwc-lab-workflows/average-bigwig-between-replicates/main",
+        "iwcID": "average-bigwig-between-replicates-main",
+        "readme": "# BigWig Replicates Averaging Workflow\n\nThis workflow is very useful when you processed multiple samples in collections and you want to generate an average coverage per condition.\n\n## Inputs dataset\n\n- The workflow needs a single input which is a list of bigwigs (normalized). The identifiers of your bigwigs must be like:\n  - whatever_sample1_identificationOfReplicate1\n  - whatever_sample1_identificationOfReplicate2\n  - ...\n  - whatever_sample2_identificationOfReplicate1\n  - whatever_sample2_identificationOfReplicate2\n  - ...\n\n## Inputs values\n\n- bin_size: this is used when average of coverage is performed. Large values will allow to have smaller output files but with less resolution while small values will increase computation time and size of output files to produce more resolutive bigwigs. I suggest 5bp for RNA-seq and 50bp for other applications.\n\n## Processing\n\n- The workflow will split identifiers between everything which is before the last underscore which will be the *sample* and everything which is after the last underscore which will be the *replicate identifier*. And restructure the collection as list:list:\n  - whatever_sample1:\n    - identificationOfReplicate1\n    - identificationOfReplicate2\n    - ...\n  - whatever_sample2:\n    - identificationOfReplicate1\n    - identificationOfReplicate2\n    - ---\n  - ...\n- Then it will average bigwigs into each inner list\n\n## Outputs\n\n- The output is a collection of bigwig datasets like:\n  - whatever_sample1\n  - whatever_sample2\n  - ...\n",
+        "updated": "2023-09-27T00:00:00",
         "categories": [
-            "ID mapping",
+            "Aggregation",
+            "Standardization and normalization",
+            "ATAC-seq",
+            "ChIP-seq",
             "Comparative genomics",
-            "Phylogenomics",
-            "MAF",
-            "bigBed",
-            "MAF",
-            "Sequence alignment"
+            "Epigenomics",
+            "RNA-Seq",
+            "bigWig",
+            "bigWig",
+            "Chromatin accessibility profile"
         ],
         "collections": [
-            "Comparative Genomics"
+            "Epigenetics"
         ]
     },
     {
@@ -44,17 +47,6 @@
             "Sequence alignment",
             "Sequence set (nucleic acid)"
         ],
-        "collections": [
-            "Comparative Genomics"
-        ]
-    },
-    {
-        "name": "main",
-        "trsID": "#workflow/github.com/iwc-lab-workflows/growler-ucsc-panel/main",
-        "iwcID": "growler-ucsc-panel-main",
-        "readme": "# One-to-Many Whole-Genome Alignment Panel with KegAlign and UCSC Chain/Net (Growler Panel)\n\nThis workflow aligns a single soft-masked reference genome (`Target genome FASTA`) against a list collection of soft-masked query genomes (`Query genome FASTAs`) in one flat Galaxy workflow, emitting per-query collections of chains, nets, syntenic-net MAFs (ready for [`multiz-roast-split`](../multiz-roast-split/) \u2192 [`multiz-roast`](../multiz-roast/) \u2192 [`multiz-roast-track`](../multiz-roast-track/)), and reciprocal-best MAFs.\n\nSeeding and gap-free extension run on the GPU with KegAlign; gapped extension runs with LASTZ over each KegAlign pair file. Everything after that follows the UCSC kent `doBlastzChainNet.pl` (chain, net, syntenic net, liftOver chain, syntenic-net MAF) and `doRecipBest.pl` (reciprocal-best chains, nets and MAF) scripts, wired in their order.\n\n## Inputs\n\n- **Target genome FASTA** (`fasta`) and **Target chromosome sizes** (`tabular`, `name<TAB>length`)\n- **Query genome FASTAs** (`list` of `fasta`; the element identifier is used as the genome label) and **Query chromosome sizes** (`list` of `tabular`, matching order and identifiers)\n- **LASTZ scoring matrix** (`tabular`; KegAlign and LASTZ read it as text, axtChain as tabular)\n- **axtChain linear gap table** (`tabular`): UCSC `loose.lineargap` for distant genomes (chicken\u2013human) or `medium.lineargap` for closer ones (mouse\u2013human and closer)\n- **Alignment parameters**, with UCSC/LASTZ defaults: **HSP threshold (K)**, **Gapped threshold (L)**, **X-drop threshold (X)**, **Y-drop threshold (Y)**, **Inner interpolation threshold (H)**, **Dynamic masking threshold (M)**, **Disallow transitions (T=2)**, **Disable entropy filtering**, **Minimum chain score**, **KegAlign segment lines per batch** and **Number of GPUs for KegAlign**.\n\n## Outputs\n\nPer-query `list` collections keyed by query element identifier:\n- **All chains**, **Syntenic nets**, **LiftOver chains**, **Filtered syntenic nets**, **Syntenic net MAFs**\n- **Reciprocal-best chains**, **Reciprocal-best nets**, **Reciprocal-best MAFs**\n- **LAV alignments** (`list:list`, query then KegAlign pair element): the raw LASTZ alignment record. For whole genomes this is by far the largest output, and it is the only copy of the raw alignments.\n\nThe syntenic-net MAFs are the multiz input for close genomes; the reciprocal-best MAFs are the multiz input for more distant ones.\n\n## Fixed settings\n\n- The KegAlign seed is fixed at `12of19` (the tool default). It is a conditional selector, which Galaxy cannot take from a workflow input, so changing the seed means editing the workflow.\n- KegAlign aligns both strands; chainNet runs with `minSpace=1`.\n\n## Requirements and limitations\n\n- The `kegalign` step requires a **CUDA GPU**. Run this workflow on a Galaxy server that sends KegAlign jobs to a GPU destination; it cannot run on CPU-only servers.\n\n## Test data\n\nThe test aligns small soft-masked FASTA segments (one target, a one-element query list) with matching chromosome sizes files, a LASTZ scoring matrix and the `medium.lineargap` table, and checks that the reciprocal-best MAF is produced.\n\n## Related resources\n\nNo tutorial or comparable IWC workflow is linked yet.\n",
-        "updated": "2026-11-23T00:00:00",
-        "categories": [],
         "collections": [
             "Comparative Genomics"
         ]
@@ -120,31 +112,6 @@
     },
     {
         "name": "main",
-        "trsID": "#workflow/github.com/iwc-lab-workflows/genome-soft-masking/main",
-        "iwcID": "genome-soft-masking-main",
-        "readme": "# Four-Masker Genome Soft-Masking and Repeat Track Generation\n\nThis workflow produces uniformly soft-masked genome assemblies and UCSC-ready BED6 repeat tracks for comparative genomics and whole-genome alignment.\n\nEvery input assembly is first uppercased (`fasta_uppercase`) so pre-existing masking does not bias comparisons across assemblies from different sources. Four complementary repeat and low-complexity finders then run in parallel:\n\n- **NCBI DustMasker** (symmetric DUST low-complexity regions)\n- **NCBI WindowMasker** (`mkcounts` + `ustat` genome-frequency repeats, with internal DUST disabled)\n- **tantan** (probabilistic simple-repeat finder)\n- **FasTAN** (tandem-repeat arrays, natively BED6)\n\nLow-complexity intervals from DustMasker, WindowMasker, and tantan are annotated by repeat unit and purity with `lc_classify` (BED6). The union of all four interval sets is sorted, merged, soft-masked onto the uppercased assembly (`bedtools maskfasta -soft`), indexed (`samtools faidx`), and summarized per masker and union in a coverage table and MultiQC report.\n\n## Inputs\n\n- **Genome assemblies** (`list` collection of `fasta`): Input genome assemblies; element identifiers carry through every output collection and the coverage summary table. Any existing lowercase (soft-masked) bases are uppercased before masking, so assemblies from different sources are masked identically.\n\n## Outputs\n\n- **Soft-masked assemblies** (`list` of `fasta`): Soft-masked genomes ready for pairwise alignment ([`growler-ucsc-pair`](../growler-ucsc-pair/) / [`growler-ucsc-panel`](../growler-ucsc-panel/)).\n- **FASTA indexes** (`list` of `fai`) and **Chromosome sizes** (`list` of `tabular`): Indexes and two-column `chrom.sizes` tables.\n- **DustMasker / WindowMasker / Tantan / FasTAN BED6 tracks** (`list` of `bed`/`bed6`): Per-masker repeat tracks suitable for UCSC assembly hubs.\n- **Masking coverage table** (`tabular`) and **Masking MultiQC report** (`html`): Per-assembly percent-masked proportions across all four maskers and their union.\n\n## Fixed settings\n\nThe masker settings are fixed in the workflow rather than exposed as inputs:\n\n- DustMasker and WindowMasker write BED intervals; WindowMasker runs with its internal DUST step disabled so it does not duplicate DustMasker.\n- tantan reports repeats as BED (`-f 3`).\n- `bedtools maskfasta` soft-masks (lowercases) the union intervals instead of replacing them with `N`.\n- Per-masker and union coverage are computed with `bedtools genomecov` histograms (maximum depth 1) against the chromosome sizes of the soft-masked assembly.\n\n## Related workflows\n\nThe IWC [RepeatMasking workflow](https://github.com/galaxyproject/iwc/tree/main/workflows/repeatmasking) builds a de novo repeat library with RepeatModeler and masks interspersed repeats with RepeatMasker. This workflow uses no repeat library: it combines k-mer frequency (WindowMasker), low-complexity (DustMasker), and tandem or simple repeat (tantan, FasTAN) finders.\n\n## Test data\n\nThe test soft-masks two small genomic sequence slices (`test-data/cs10_A.fa`, `test-data/cs10_B.fa`) supplied as a two-element list (`sampleA`, `sampleB`).\n",
-        "updated": "2026-11-23T00:00:00",
-        "categories": [
-            "Repeat sequence detection",
-            "Comparative genomics",
-            "Genome annotation",
-            "Sequence analysis",
-            "FASTA",
-            "Nucleic acid sequence",
-            "Sequence assembly",
-            "bed6",
-            "Annotation track",
-            "Nucleic acid sequence",
-            "Quality control report",
-            "Report",
-            "Sequence features"
-        ],
-        "collections": [
-            "Comparative Genomics"
-        ]
-    },
-    {
-        "name": "main",
         "trsID": "#workflow/github.com/iwc-lab-workflows/ucsc-assembly-hub/main",
         "iwcID": "ucsc-assembly-hub-main",
         "readme": "# UCSC Assembly Hub Track and Manifest Builder\n\nThis workflow builds the core binary track and manifest artifacts needed to publish a comparative genomics UCSC Genome Browser assembly hub:\n\n- **Genome sequences (`2bit`)** via `ucsc_fatotwobit`\n- **Multiple alignment (`bigMaf`)** via `process_maf` \u2192 `maf_to_bigmaf_bed` \u2192 `sort1` \u2192 `ucsc_bedtobigbed` (`bed3+1`)\n- **Pairwise alignment chains (`bigChain` + `bigLink`)** via `chain_to_bigChain` \u2192 `sort1` \u2192 `ucsc_bedtobigbed` (`bed6+6` and `bed4+1`, using per-chain target `chrom.sizes` derived directly from chain headers)\n- **Gene annotations (`BigBed12`)** via `ucsc_gff3togenepred` \u2192 `ucsc_genepredtobed` \u2192 `sort1` \u2192 `ucsc_bedtobigbed` (`bed12`)\n- **Hub genome manifest (`genomes.txt`)** via `build_genomes_txt`\n\n## Inputs\n\n- **Genome assemblies** (`list` of `fasta`): Assemblies included in the hub.\n- **Multiple alignment MAFs** (`list` of `maf`): Multi-species MAF alignments whose `s`-lines are already prefixed with assembly identifiers matching **Reference genome identifier**.\n- **Directed pairwise chains** (`list` of `chain`): Cleaned pairwise UCSC chains.\n- **Gene annotation GFF3s** (`list` of `gff3`): Gene annotations on the reference assembly.\n- **Reference chromosome sizes** (`tabular`): Reference `chrom.sizes` (`chrom<TAB>length`).\n- **Hub genome metadata** (`tabular`): TSV with columns `accession`, `defaultPos`, `organism`, `scientificName`, `description`.\n- **bigMaf / bigChain / bigLink autoSql schemas** (`txt`): Standard UCSC `.as` definitions.\n- **Reference genome identifier** (`string`): Assembly identifier prefixing reference rows in the input MAFs.\n\n## Outputs\n\n- **TwoBit assemblies** (`list` of `twobit`)\n- **UCSC bigMaf tracks** (`list` of `bigbed`)\n- **UCSC bigChain tracks** (`list` of `bigbed`) and **UCSC bigLink tracks** (`list` of `bigbed`)\n- **Gene annotation BigBed tracks** (`list` of `bigbed`)\n- **Hub genomes definition** (`txt`, `genomes.txt`)\n\n## Fixed Settings\n\n- **MAF normalization**: `process_maf` keeps only alignment blocks that contain the **Reference genome identifier**, puts the reference `s`-line first, and sorts blocks by reference coordinates.\n- **BED sorting**: every BED intermediate is sorted by chromosome (column 1, alphabetical, ascending) and then by start (column 2, numeric, ascending) before compilation.\n- **BigBed compilation**: `ucsc_bedtobigbed` always runs with tab-separated input and these types: `bed3+1` with the bigMaf autoSql schema, `bed6+6` with the bigChain autoSql schema, `bed4+1` with the bigLink autoSql schema, and `bed12` (no autoSql schema) for gene annotations.\n- **Chromosome sizes**: bigMaf and gene annotation tracks use **Reference chromosome sizes**; bigChain and bigLink tracks use the target `chrom.sizes` that `chain_to_bigChain` derives from each chain's header.\n\n## Test Data\n\nThe test uses tiny, self-contained fixtures in `test-data/`: a small FASTA and GFF3 on toy chromosomes, a two-block MAF whose second block contains the reference assembly `GCA_900093555.2`, a single directed chain, a two-assembly metadata TSV (*Plasmodium vivax* PvP01 and Sal-I), and the standard UCSC bigMaf, bigChain and bigLink autoSql schemas.\n\n## Known Staging Scope & Post-Workflow Steps\n\nThis workflow generates all individual binary track collections and `genomes.txt`, but does **not** materialize the final static HTTP directory tree (`hub.txt`, per-assembly `trackDb.txt` via `build_trackdb`, and post-staging validation via `ucsc_hubcheck`), because Galaxy collections do not represent heterogeneous nested directory trees on disk. Stage the emitted outputs into the hub directory layout and run `ucsc_hubcheck` against the published `hub.txt` URL as the final verification gate.\n\nFor large reference-guided `multiz roast` runs split across chromosome pieces, see the companion [`multiz-roast-split`](../multiz-roast-split/) \u2192 [`multiz-roast`](../multiz-roast/) \u2192 [`multiz-roast-track`](../multiz-roast-track/) pipeline for building the `bigMaf` track directly from pieces.\n",
@@ -199,6 +166,50 @@
     },
     {
         "name": "main",
+        "trsID": "#workflow/github.com/iwc-lab-workflows/genome-soft-masking/main",
+        "iwcID": "genome-soft-masking-main",
+        "readme": "# Four-Masker Genome Soft-Masking and Repeat Track Generation\n\nThis workflow produces uniformly soft-masked genome assemblies and UCSC-ready BED6 repeat tracks for comparative genomics and whole-genome alignment.\n\nEvery input assembly is first uppercased (`fasta_uppercase`) so pre-existing masking does not bias comparisons across assemblies from different sources. Four complementary repeat and low-complexity finders then run in parallel:\n\n- **NCBI DustMasker** (symmetric DUST low-complexity regions)\n- **NCBI WindowMasker** (`mkcounts` + `ustat` genome-frequency repeats, with internal DUST disabled)\n- **tantan** (probabilistic simple-repeat finder)\n- **FasTAN** (tandem-repeat arrays, natively BED6)\n\nLow-complexity intervals from DustMasker, WindowMasker, and tantan are annotated by repeat unit and purity with `lc_classify` (BED6). The union of all four interval sets is sorted, merged, soft-masked onto the uppercased assembly (`bedtools maskfasta -soft`), indexed (`samtools faidx`), and summarized per masker and union in a coverage table and MultiQC report.\n\n## Inputs\n\n- **Genome assemblies** (`list` collection of `fasta`): Input genome assemblies; element identifiers carry through every output collection and the coverage summary table. Any existing lowercase (soft-masked) bases are uppercased before masking, so assemblies from different sources are masked identically.\n\n## Outputs\n\n- **Soft-masked assemblies** (`list` of `fasta`): Soft-masked genomes ready for pairwise alignment ([`growler-ucsc-pair`](../growler-ucsc-pair/) / [`growler-ucsc-panel`](../growler-ucsc-panel/)).\n- **FASTA indexes** (`list` of `fai`) and **Chromosome sizes** (`list` of `tabular`): Indexes and two-column `chrom.sizes` tables.\n- **DustMasker / WindowMasker / Tantan / FasTAN BED6 tracks** (`list` of `bed`/`bed6`): Per-masker repeat tracks suitable for UCSC assembly hubs.\n- **Masking coverage table** (`tabular`) and **Masking MultiQC report** (`html`): Per-assembly percent-masked proportions across all four maskers and their union.\n\n## Fixed settings\n\nThe masker settings are fixed in the workflow rather than exposed as inputs:\n\n- DustMasker and WindowMasker write BED intervals; WindowMasker runs with its internal DUST step disabled so it does not duplicate DustMasker.\n- tantan reports repeats as BED (`-f 3`).\n- `bedtools maskfasta` soft-masks (lowercases) the union intervals instead of replacing them with `N`.\n- Per-masker and union coverage are computed with `bedtools genomecov` histograms (maximum depth 1) against the chromosome sizes of the soft-masked assembly.\n\n## Related workflows\n\nThe IWC [RepeatMasking workflow](https://github.com/galaxyproject/iwc/tree/main/workflows/repeatmasking) builds a de novo repeat library with RepeatModeler and masks interspersed repeats with RepeatMasker. This workflow uses no repeat library: it combines k-mer frequency (WindowMasker), low-complexity (DustMasker), and tandem or simple repeat (tantan, FasTAN) finders.\n\n## Test data\n\nThe test soft-masks two small genomic sequence slices (`test-data/cs10_A.fa`, `test-data/cs10_B.fa`) supplied as a two-element list (`sampleA`, `sampleB`).\n",
+        "updated": "2026-11-23T00:00:00",
+        "categories": [
+            "Repeat sequence detection",
+            "Comparative genomics",
+            "Genome annotation",
+            "Sequence analysis",
+            "FASTA",
+            "Nucleic acid sequence",
+            "Sequence assembly",
+            "bed6",
+            "Annotation track",
+            "Nucleic acid sequence",
+            "Quality control report",
+            "Report",
+            "Sequence features"
+        ],
+        "collections": [
+            "Comparative Genomics"
+        ]
+    },
+    {
+        "name": "main",
+        "trsID": "#workflow/github.com/iwc-lab-workflows/multiz-roast-track/main",
+        "iwcID": "multiz-roast-track-main",
+        "readme": "# Multiz Roast Pieces to UCSC bigMaf Track\n\nThis workflow is Part 3 of the three-stage multiple alignment and UCSC hub track pipeline ([`multiz-roast-split`](../multiz-roast-split/) \u2192 [`multiz-roast`](../multiz-roast/) \u2192 `multiz-roast-track`).\n\nIt regroups piece-wise [`multiz-roast`](../multiz-roast/) MAF outputs (`<sequence>.<NN>`) by reference sequence, concatenates each sequence's pieces in coordinate order (`maf_concat`), restores hub species names from roast-safe aliases (`maf_name_rows`), converts each sequence MAF to `bigMaf` text (`ucsc_maftobigmaf`), concatenates the text across sequences, and compiles a single UCSC `bigMaf` BigBed track (`ucsc_bedtobigbed`).\n\n## Inputs\n\n- **Roasted alignment pieces** (`list` collection of `maf`): Per-piece multiple-alignment MAFs from [`multiz-roast`](../multiz-roast/), with element identifiers matching `<sequence>.<NN>`.\n- **Reference species name** (`string`): Reference species prefix in the MAF rows.\n- **Species alias rename map** (`tabular`): Headered two-column TSV (`from<TAB>to`) translating roast-safe species aliases back to hub display names.\n- **Reference chromosome sizes** (`tabular`): Reference `chrom.sizes` (`chrom<TAB>length`).\n- **bigMaf autoSql schema** (`txt`): UCSC `bigMaf.as` autoSql definition.\n\n## Outputs\n\n- **Per-sequence multiple alignments** (`list` collection of `maf`): One coordinate-ordered MAF per reference sequence.\n- **UCSC bigMaf track** (`bigbed`): Whole-genome `bed3+1` `bigMaf` BigBed track ready for a UCSC assembly hub.\n\n## Fixed settings and input requirements\n\n- Pieces are grouped by splitting each element identifier on its last `.` followed by digits (`^(.*)\\.([0-9]+)$`), so every element identifier must end in `.<digits>`.\n- Species names are restored with `maf_name_rows` in species mode; the rename map must start with a `from<TAB>to` header row.\n- The BigBed is built with `bedToBigBed -type=bed3+1` and tab-separated input, as the UCSC `bigMaf` format requires. Every sequence present in the alignments must be listed in the reference chromosome sizes.\n\n## Test data\n\nThe test uses two [`multiz-roast`](../multiz-roast/) pieces of human `chr21` (`chr21.00`, `chr21.01`) with `hg38` as the reference species, a one-line `hg38` chromosome sizes file for `chr21`, a one-entry species rename map, and a bigMaf autoSql schema.\n",
+        "updated": "2026-11-23T00:00:00",
+        "categories": [
+            "ID mapping",
+            "Comparative genomics",
+            "Phylogenomics",
+            "MAF",
+            "bigBed",
+            "MAF",
+            "Sequence alignment"
+        ],
+        "collections": [
+            "Comparative Genomics"
+        ]
+    },
+    {
+        "name": "main",
         "trsID": "#workflow/github.com/iwc-lab-workflows/comparative-panel-qc/main",
         "iwcID": "comparative-panel-qc-main",
         "readme": "# Comparative Panel Inventory and Completeness QC\n\nThis workflow profiles a multi-genome comparative panel before launching expensive whole-genome alignments, combining k-mer similarity screening, annotation completeness QC, and panel bookkeeping:\n\n- **Assembly similarity (`sourmash`)**: Sketches every assembly (`sourmash_sketch`) and computes both an `N x N` Jaccard similarity matrix and a size-robust symmetric `--max-containment` matrix (`sourmash_compare`).\n- **Annotation completeness (`BUSCO` + `MultiQC`)**: Runs `BUSCO -m prot` on available annotated proteomes (which may be a subset of the assemblies) and aggregates summaries in MultiQC.\n- **Alignment bookkeeping**: Builds `samtools faidx` indexes, two-column `chrom.sizes` tables (`Cut1`), and an ordered list of panel member identifiers (`collection_element_identifiers`).\n\n## Inputs\n\n- **Genome assemblies** (`list` of `fasta`): Panel assemblies keyed by member name.\n- **Annotated proteomes** (`list` of `fasta`): Protein FASTAs (one protein per gene) for annotated members of the panel.\n- **BUSCO database** (`string`): Cached BUSCO database on the target Galaxy instance that contains the chosen lineage (for example `v5` for odb10 lineages). Galaxy otherwise picks the first database it has, which may not contain the lineage.\n- **BUSCO lineage** (`string`): Cached BUSCO lineage dataset name available on the target Galaxy instance (e.g. `apicomplexa_odb12`, `saccharomycetes_odb10`, `eukaryota_odb10`).\n\n## Outputs\n\n- **Sourmash signatures**, **Jaccard similarity matrix CSV**, **Jaccard similarity labels**, and **Max-containment similarity matrix CSV**\n- **BUSCO summaries** and **BUSCO MultiQC report**\n- **FASTA indexes**, **Chromosome sizes**, and **Panel member identifiers**\n\n## Notes\n\n- BUSCO requires a cached `busco_database` data table on the target Galaxy instance whose **BUSCO database** entry contains the chosen **BUSCO lineage**.\n- Element identifiers of **Genome assemblies** name the panel members in every similarity matrix, index, and chromosome sizes table; give each assembly a short, unique name before running the workflow.\n- **Annotated proteomes** are processed independently of the assemblies (nothing joins the two collections); reuse the assembly element identifiers so BUSCO results line up with panel members. Members without a proteome are absent from the BUSCO outputs.\n\n## Fixed settings\n\n- `sourmash sketch`: DNA signatures with scaled MinHash (`scaled=1000`), no abundance tracking, seed 42.\n- `sourmash compare`: one run with default Jaccard similarity and one with `--max-containment`.\n- `BUSCO`: protein mode (`-m prot`) with e-value cutoff `0.001`; only the short summary is kept.\n- Chromosome sizes are columns 1 and 2 of each `.fai` index.\n\n## Test data\n\nThe test uses two 20 kb slices of chromosome `cs10` as the genome assemblies `sampleA` (two slices) and `sampleB` (one slice), and a two-protein FASTA as the proteome of `sampleA`, with the `eukaryota_odb10` BUSCO lineage from the `v5` database.\n",
@@ -224,24 +235,13 @@
     },
     {
         "name": "main",
-        "trsID": "#workflow/github.com/iwc-lab-workflows/average-bigwig-between-replicates/main",
-        "iwcID": "average-bigwig-between-replicates-main",
-        "readme": "# BigWig Replicates Averaging Workflow\n\nThis workflow is very useful when you processed multiple samples in collections and you want to generate an average coverage per condition.\n\n## Inputs dataset\n\n- The workflow needs a single input which is a list of bigwigs (normalized). The identifiers of your bigwigs must be like:\n  - whatever_sample1_identificationOfReplicate1\n  - whatever_sample1_identificationOfReplicate2\n  - ...\n  - whatever_sample2_identificationOfReplicate1\n  - whatever_sample2_identificationOfReplicate2\n  - ...\n\n## Inputs values\n\n- bin_size: this is used when average of coverage is performed. Large values will allow to have smaller output files but with less resolution while small values will increase computation time and size of output files to produce more resolutive bigwigs. I suggest 5bp for RNA-seq and 50bp for other applications.\n\n## Processing\n\n- The workflow will split identifiers between everything which is before the last underscore which will be the *sample* and everything which is after the last underscore which will be the *replicate identifier*. And restructure the collection as list:list:\n  - whatever_sample1:\n    - identificationOfReplicate1\n    - identificationOfReplicate2\n    - ...\n  - whatever_sample2:\n    - identificationOfReplicate1\n    - identificationOfReplicate2\n    - ---\n  - ...\n- Then it will average bigwigs into each inner list\n\n## Outputs\n\n- The output is a collection of bigwig datasets like:\n  - whatever_sample1\n  - whatever_sample2\n  - ...\n",
-        "updated": "2023-09-27T00:00:00",
-        "categories": [
-            "Aggregation",
-            "Standardization and normalization",
-            "ATAC-seq",
-            "ChIP-seq",
-            "Comparative genomics",
-            "Epigenomics",
-            "RNA-Seq",
-            "bigWig",
-            "bigWig",
-            "Chromatin accessibility profile"
-        ],
+        "trsID": "#workflow/github.com/iwc-lab-workflows/growler-ucsc-panel/main",
+        "iwcID": "growler-ucsc-panel-main",
+        "readme": "# One-to-Many Whole-Genome Alignment Panel with KegAlign and UCSC Chain/Net (Growler Panel)\n\nThis workflow aligns a single soft-masked reference genome (`Target genome FASTA`) against a list collection of soft-masked query genomes (`Query genome FASTAs`) in one flat Galaxy workflow, emitting per-query collections of chains, nets, syntenic-net MAFs (ready for [`multiz-roast-split`](../multiz-roast-split/) \u2192 [`multiz-roast`](../multiz-roast/) \u2192 [`multiz-roast-track`](../multiz-roast-track/)), and reciprocal-best MAFs.\n\nSeeding and gap-free extension run on the GPU with KegAlign; gapped extension runs with LASTZ over each KegAlign pair file. Everything after that follows the UCSC kent `doBlastzChainNet.pl` (chain, net, syntenic net, liftOver chain, syntenic-net MAF) and `doRecipBest.pl` (reciprocal-best chains, nets and MAF) scripts, wired in their order.\n\n## Inputs\n\n- **Target genome FASTA** (`fasta`) and **Target chromosome sizes** (`tabular`, `name<TAB>length`)\n- **Query genome FASTAs** (`list` of `fasta`; the element identifier is used as the genome label) and **Query chromosome sizes** (`list` of `tabular`, matching order and identifiers)\n- **LASTZ scoring matrix** (`tabular`; KegAlign and LASTZ read it as text, axtChain as tabular)\n- **axtChain linear gap table** (`tabular`): UCSC `loose.lineargap` for distant genomes (chicken\u2013human) or `medium.lineargap` for closer ones (mouse\u2013human and closer)\n- **Alignment parameters**, with UCSC/LASTZ defaults: **HSP threshold (K)**, **Gapped threshold (L)**, **X-drop threshold (X)**, **Y-drop threshold (Y)**, **Inner interpolation threshold (H)**, **Dynamic masking threshold (M)**, **Disallow transitions (T=2)**, **Disable entropy filtering**, **Minimum chain score**, **KegAlign segment lines per batch** and **Number of GPUs for KegAlign**.\n\n## Outputs\n\nPer-query `list` collections keyed by query element identifier:\n- **All chains**, **Syntenic nets**, **LiftOver chains**, **Filtered syntenic nets**, **Syntenic net MAFs**\n- **Reciprocal-best chains**, **Reciprocal-best nets**, **Reciprocal-best MAFs**\n- **LAV alignments** (`list:list`, query then KegAlign pair element): the raw LASTZ alignment record. For whole genomes this is by far the largest output, and it is the only copy of the raw alignments.\n\nThe syntenic-net MAFs are the multiz input for close genomes; the reciprocal-best MAFs are the multiz input for more distant ones.\n\n## Fixed settings\n\n- The KegAlign seed is fixed at `12of19` (the tool default). It is a conditional selector, which Galaxy cannot take from a workflow input, so changing the seed means editing the workflow.\n- KegAlign aligns both strands; chainNet runs with `minSpace=1`.\n\n## Requirements and limitations\n\n- The `kegalign` step requires a **CUDA GPU**. Run this workflow on a Galaxy server that sends KegAlign jobs to a GPU destination; it cannot run on CPU-only servers.\n\n## Test data\n\nThe test aligns small soft-masked FASTA segments (one target, a one-element query list) with matching chromosome sizes files, a LASTZ scoring matrix and the `medium.lineargap` table, and checks that the reciprocal-best MAF is produced.\n\n## Related resources\n\nNo tutorial or comparable IWC workflow is linked yet.\n",
+        "updated": "2026-11-23T00:00:00",
+        "categories": [],
         "collections": [
-            "Epigenetics"
+            "Comparative Genomics"
         ]
     }
 ]
