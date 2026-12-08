@@ -1,0 +1,276 @@
+class: GalaxyWorkflow
+label: Comparative Panel Inventory and Completeness QC
+doc: 'This workflow performs pre-alignment profiling of a multi-genome comparative
+
+  panel to generate sourmash Jaccard and size-robust max-containment similarity
+
+  matrices across all genome assemblies, BUSCO and MultiQC reports of proteome
+
+  annotation completeness, samtools faidx indexes, per-assembly chrom.sizes
+
+  tables, and an ordered list of panel member identifiers.
+
+  '
+inputs:
+- position:
+    top: 0
+    left: 0
+  id: Genome assemblies
+  doc: List collection of genome assembly FASTA files. Element identifiers define
+    panel member names across all downstream similarity matrices, indexes, and chromosome
+    sizes.
+  type: collection
+  collection_type: list
+- position:
+    top: 180
+    left: 0
+  id: Annotated proteomes
+  doc: List collection of protein FASTA files for annotated panel members (may be
+    a subset of Genome assemblies) evaluated by BUSCO in protein mode.
+  type: collection
+  collection_type: list
+- position:
+    top: 460
+    left: 0
+  id: BUSCO database
+  doc: Cached BUSCO database (busco_database data table entry) on the Galaxy server
+    that contains the chosen BUSCO lineage, e.g. v5 for odb10 lineages.
+  type: string
+  restrictOnConnections: true
+- position:
+    top: 320
+    left: 0
+  id: BUSCO lineage
+  doc: BUSCO lineage dataset name matching a cached lineage on the Galaxy server (e.g.
+    apicomplexa_odb12, saccharomycetes_odb10, eukaryota_odb10).
+  default: eukaryota_odb10
+  type: string
+outputs:
+- id: Sourmash signatures
+  doc: Per-assembly scaled MinHash DNA signatures (.sig).
+  outputSource: sourmash_sketch/out_file1
+- id: Jaccard similarity matrix CSV
+  doc: N x N Jaccard similarity matrix in CSV format.
+  outputSource: sourmash_compare_jaccard/matrix_csv
+- id: Jaccard similarity labels
+  doc: Signature label mapping corresponding to rows/columns of the Jaccard similarity
+    matrix.
+  outputSource: sourmash_compare_jaccard/labels_csv
+- id: Max-containment similarity matrix CSV
+  doc: Symmetric N x N max-containment similarity matrix in CSV format (robust to
+    assembly size differences).
+  outputSource: sourmash_compare_maxc/matrix_csv
+- id: BUSCO summaries
+  doc: Per-proteome BUSCO short summary reports.
+  outputSource: busco/busco_sum
+- id: BUSCO MultiQC report
+  doc: MultiQC HTML report aggregating BUSCO completeness across annotated panel members.
+  outputSource: multiqc/html_report
+- id: FASTA indexes
+  doc: Per-assembly samtools .fai indexes.
+  outputSource: panel_faidx/output
+- id: Chromosome sizes
+  doc: Per-assembly chrom.sizes tables (chrom<TAB>length) ready for UCSC chaining,
+    netting, and hub construction.
+  outputSource: panel_sizes/out_file1
+- id: Panel member identifiers
+  doc: Ordered list of genome assembly element identifiers in the panel.
+  outputSource: panel_identifiers/output
+steps:
+- id: sourmash_sketch
+  label: sourmash_sketch
+  doc: Compute scaled MinHash DNA signatures for every assembly in the panel.
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/iuc/sourmash_sketch/sourmash_sketch/4.9.4+galaxy0
+  tool_version: 4.9.4+galaxy0
+  tool_shed_repository:
+    name: sourmash_sketch
+    changeset_revision: 8c66a6a24c44
+    owner: iuc
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 0
+    left: 300
+  state:
+    input_type_cond:
+      input_type_param: dna
+      sketch_type: dna
+    advanced_settings:
+      resolution_cond:
+        resolution_param: scaled
+        scaled: 1000
+      abund: false
+      seed: 42
+  in:
+  - source: Genome assemblies
+    id: input
+  out: []
+- id: sourmash_compare_jaccard
+  label: sourmash_compare_jaccard
+  doc: Compute N x N Jaccard similarity matrix across all panel signatures.
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/iuc/sourmash_compare/sourmash_compare/4.9.4+galaxy0
+  tool_version: 4.9.4+galaxy0
+  tool_shed_repository:
+    name: sourmash_compare
+    changeset_revision: 6bda75357089
+    owner: iuc
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 0
+    left: 620
+  state:
+    matrix_type: ''
+    output_options:
+    - --labels-to labels.csv
+    - --csv cmp.csv
+  in:
+  - source: sourmash_sketch/out_file1
+    id: signatures
+  out: []
+- id: sourmash_compare_maxc
+  label: sourmash_compare_maxc
+  doc: Compute symmetric N x N max-containment similarity matrix (robust to assembly
+    length differences).
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/iuc/sourmash_compare/sourmash_compare/4.9.4+galaxy0
+  tool_version: 4.9.4+galaxy0
+  tool_shed_repository:
+    name: sourmash_compare
+    changeset_revision: 6bda75357089
+    owner: iuc
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 160
+    left: 620
+  state:
+    matrix_type: --max-containment
+    output_options:
+    - --labels-to labels.csv
+    - --csv cmp.csv
+  in:
+  - source: sourmash_sketch/out_file1
+    id: signatures
+  out: []
+- id: busco
+  label: busco
+  doc: Run BUSCO in protein mode over each annotated proteome.
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/iuc/busco/busco/6.1.0+galaxy1
+  tool_version: 6.1.0+galaxy1
+  tool_shed_repository:
+    name: busco
+    changeset_revision: 4443b4dda2e9
+    owner: iuc
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 320
+    left: 300
+  state:
+    test: ''
+    busco_mode:
+      mode: prot
+    lineage:
+      lineage_mode: select_lineage
+    outputs:
+    - short_summary
+    adv:
+      evalue: 0.001
+  in:
+  - source: Annotated proteomes
+    id: input
+  - source: BUSCO database
+    id: cached_db
+  - source: BUSCO lineage
+    id: lineage|lineage_dataset
+  out: []
+- id: multiqc
+  label: multiqc
+  doc: Aggregate BUSCO short summaries into one panel MultiQC HTML report.
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/iuc/multiqc/multiqc/1.35+galaxy6
+  tool_version: 1.35+galaxy6
+  tool_shed_repository:
+    name: multiqc
+    changeset_revision: ca7fced90f71
+    owner: iuc
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 320
+    left: 620
+  state:
+    results:
+    - software_cond:
+        software: busco
+  in:
+  - source: busco/busco_sum
+    id: results_0|software_cond|input
+  out: []
+- id: panel_faidx
+  label: panel_faidx
+  doc: Index every assembly FASTA with samtools faidx.
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/iuc/samtools_faidx/samtools_faidx/1.22+galaxy1
+  tool_version: 1.22+galaxy1
+  tool_shed_repository:
+    name: samtools_faidx
+    changeset_revision: 78d6d62d4ce4
+    owner: iuc
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 500
+    left: 300
+  in:
+  - source: Genome assemblies
+    id: input
+  out: []
+- id: panel_sizes
+  label: panel_sizes
+  doc: Extract chrom<TAB>length sizes from each .fai index.
+  type: tool
+  tool_id: Cut1
+  tool_version: 1.0.2
+  position:
+    top: 500
+    left: 620
+  state:
+    columnList: c1,c2
+    delimiter: T
+  in:
+  - source: panel_faidx/output
+    id: input
+  out: []
+- id: panel_identifiers
+  label: panel_identifiers
+  doc: Extract ordered element identifiers of the panel genome collection.
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/iuc/collection_element_identifiers/collection_element_identifiers/0.0.3
+  tool_version: 0.0.3
+  tool_shed_repository:
+    name: collection_element_identifiers
+    changeset_revision: 3e27acfa4830
+    owner: iuc
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 660
+    left: 300
+  in:
+  - source: Genome assemblies
+    id: input_collection
+  out: []
+comments: []
+tags:
+- comparative-genomics
+- quality-control
+- sourmash
+- busco
+- whole-genome-alignment
+creator:
+- name: Richard Burhans
+  identifier: https://orcid.org/0009-0006-5949-0958
+  class: Person
+- name: Anton Nekrutenko
+  identifier: https://orcid.org/0000-0002-5987-8032
+  class: Person
+license: MIT
+release: '0.1'

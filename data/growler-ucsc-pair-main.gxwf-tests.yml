@@ -1,0 +1,52 @@
+- doc: Pairwise KegAlign + LASTZ + UCSC chain/net/rbest test on two small soft-masked
+    sequences (requires a CUDA GPU runner for KegAlign).
+  job:
+    LASTZ scoring matrix:
+      class: File
+      filetype: tabular
+      location: https://raw.githubusercontent.com/galaxyproject/iwc-lab/main/workflows/comparative-genomics/growler-ucsc-pair/test-data/scores.txt
+    Query chromosome sizes:
+      class: File
+      filetype: tabular
+      location: https://raw.githubusercontent.com/galaxyproject/iwc-lab/main/workflows/comparative-genomics/growler-ucsc-pair/test-data/cs10_B.sizes
+    Query genome FASTA:
+      class: File
+      filetype: fasta
+      location: https://raw.githubusercontent.com/galaxyproject/iwc-lab/main/workflows/comparative-genomics/growler-ucsc-pair/test-data/cs10_B.fa
+    Target chromosome sizes:
+      class: File
+      filetype: tabular
+      location: https://raw.githubusercontent.com/galaxyproject/iwc-lab/main/workflows/comparative-genomics/growler-ucsc-pair/test-data/cs10_A.sizes
+    Target genome FASTA:
+      class: File
+      filetype: fasta
+      location: https://raw.githubusercontent.com/galaxyproject/iwc-lab/main/workflows/comparative-genomics/growler-ucsc-pair/test-data/cs10_A.fa
+    axtChain linear gap table:
+      class: File
+      filetype: tabular
+      location: https://raw.githubusercontent.com/galaxyproject/iwc-lab/main/workflows/comparative-genomics/growler-ucsc-pair/test-data/medium.lineargap
+  outputs:
+    All chains:
+      asserts:
+      - expression: ^chain \d+ \S*cs10_12000001_12020000 \d+ \+ \d+ \d+ \S*cs10_B_synthetic
+          \d+ \+ .*
+        that: has_line_matching
+      - expression: ^chain \d+ \S*cs10_28000001_28020000 \d+ \+ \d+ \d+ \S*cs10_B_synthetic
+          \d+ - .*
+        that: has_line_matching
+    Reciprocal-best MAF:
+      asserts:
+      - text: '##maf version=1'
+        that: has_text
+      - expression: ^s \S*cs10_12000001_12020000 .*
+        that: has_line_matching
+      - expression: ^s \S*cs10_B_synthetic .*
+        that: has_line_matching
+    Reciprocal-best chain:
+      asserts:
+      - text: cs10_B_synthetic
+        that: has_text
+    Reciprocal-best net:
+      asserts:
+      - text: cs10_B_synthetic
+        that: has_text

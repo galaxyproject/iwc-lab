@@ -1,0 +1,42 @@
+- doc: Concatenate two chr21 roast pieces, restore species names, and build a UCSC
+    bigMaf BigBed track.
+  job:
+    Reference chromosome sizes:
+      class: File
+      filetype: tabular
+      location: https://raw.githubusercontent.com/galaxyproject/iwc-lab/main/workflows/comparative-genomics/multiz-roast-track/test-data/hg38.chrom.sizes
+    Reference species name: hg38
+    Roasted alignment pieces:
+      class: Collection
+      collection_type: list
+      elements:
+      - class: File
+        filetype: maf
+        identifier: chr21.00
+        location: https://raw.githubusercontent.com/galaxyproject/iwc-lab/main/workflows/comparative-genomics/multiz-roast-track/test-data/piece1.maf
+      - class: File
+        filetype: maf
+        identifier: chr21.01
+        location: https://raw.githubusercontent.com/galaxyproject/iwc-lab/main/workflows/comparative-genomics/multiz-roast-track/test-data/piece2.maf
+    Species alias rename map:
+      class: File
+      filetype: tabular
+      location: https://raw.githubusercontent.com/galaxyproject/iwc-lab/main/workflows/comparative-genomics/multiz-roast-track/test-data/species_renames.tsv
+    bigMaf autoSql schema:
+      class: File
+      filetype: txt
+      location: https://raw.githubusercontent.com/galaxyproject/iwc-lab/main/workflows/comparative-genomics/multiz-roast-track/test-data/bigMaf.as
+  outputs:
+    Per-sequence multiple alignments:
+      class: Collection
+      element_tests:
+        chr21:
+          asserts:
+          - text: '##maf version=1'
+            that: has_text
+          - text: s hg38.chr21
+            that: has_text
+    UCSC bigMaf track:
+      asserts:
+      - min: 100
+        that: has_size

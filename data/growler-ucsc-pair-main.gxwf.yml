@@ -1,0 +1,1177 @@
+class: GalaxyWorkflow
+label: Pairwise Whole-Genome Alignment with KegAlign and UCSC Chain/Net (Growler Pair)
+doc: This workflow performs pairwise whole-genome alignment between a soft-masked
+  target and query genome using GPU-accelerated KegAlign seeding, mapped LASTZ gapped
+  extension (LAV), and UCSC kent doBlastzChainNet.pl / doRecipBest.pl chaining and
+  netting to produce all-chains, liftOver chains, syntenic-net MAF, and reciprocal-best
+  chains, nets, and MAF.
+inputs:
+- position:
+    top: 304
+    left: 0
+  id: Target genome FASTA
+  doc: Target genome, soft-masked FASTA.
+  type: data
+- position:
+    top: 380
+    left: 0
+  id: Query genome FASTA
+  doc: Query genome, soft-masked FASTA.
+  type: data
+- position:
+    top: 1816
+    left: 0
+  id: Target chromosome sizes
+  doc: Target chromosome sizes (name<TAB>length).
+  type: data
+- position:
+    top: 1892
+    left: 0
+  id: Query chromosome sizes
+  doc: Query chromosome sizes.
+  type: data
+- position:
+    top: 580
+    left: 0
+  id: LASTZ scoring matrix
+  doc: 'lastz scoring matrix, uploaded as tabular: KegAlign and lastz read it as text,
+    axtChain as tabular.'
+  type: data
+- position:
+    top: 656
+    left: 0
+  id: axtChain linear gap table
+  doc: 'axtChain gap-cost table: gap/loose.lineargap (chicken-human) or gap/medium.lineargap
+    (mouse-human and closer).'
+  type: data
+- position:
+    top: 932
+    left: 0
+  id: HSP threshold (K)
+  doc: blastz K. lastz default 3000.
+  default: 3000
+  type: integer
+- position:
+    top: 1008
+    left: 0
+  id: Gapped threshold (L)
+  doc: blastz L; lastz default L=K. Fed to BOTH stages.
+  default: 3000
+  type: integer
+- position:
+    top: 1084
+    left: 0
+  id: X-drop threshold (X)
+  doc: blastz X. lastz's default is 10 x the matrix's A/A score.
+  default: 910
+  type: integer
+- position:
+    top: 1160
+    left: 0
+  id: Y-drop threshold (Y)
+  doc: blastz Y. lastz's default is O + 300E for the matrix used. Fed to BOTH stages.
+  default: 9430
+  type: integer
+- position:
+    top: 1236
+    left: 0
+  id: Inner interpolation threshold (H)
+  doc: 'blastz H; 0 is off. UCSC hg38 x panTro6: 2000.'
+  default: 0
+  type: integer
+- position:
+    top: 1312
+    left: 0
+  id: Dynamic masking threshold (M)
+  doc: blastz M; 0 is off. Acts in the gapped stage only (KegAlign seeds).
+  default: 0
+  type: integer
+- position:
+    top: 1388
+    left: 0
+  id: Disallow transitions (T=2)
+  doc: blastz T=2 is 12of19 with --notransition.
+  default: false
+  type: boolean
+- position:
+    top: 1464
+    left: 0
+  id: Disable entropy filtering
+  doc: blastz P=1 (entropy on) is the default.
+  default: false
+  type: boolean
+- position:
+    top: 732
+    left: 0
+  id: Minimum chain score
+  doc: axtChain -minScore. doBlastzChainNet.pl's default is axtChain's own, 1000.
+  default: 1000
+  type: integer
+- position:
+    top: 1540
+    left: 0
+  id: KegAlign segment lines per batch
+  doc: KegAlign segment lines per element; 0 is one element per chromosome pair.
+  default: 1000000
+  type: integer
+- position:
+    top: 1616
+    left: 0
+  id: Number of GPUs for KegAlign
+  doc: KegAlign GPUs. The tool default, -1, means every GPU on the node.
+  default: 1
+  type: integer
+outputs:
+- id: All chains
+  doc: All chains after axtChain, chainAntiRepeat and chainMergeSort (the UCSC target.query.all.chain
+    analogue, e.g. hg38.panTro6.all.chain).
+  outputSource: chainmergesort/out
+- id: Syntenic net
+  doc: Target-side chainNet net annotated by netSyntenic (UCSC noClass.net).
+  outputSource: netsyntenic/out
+- id: LiftOver chain
+  doc: the liftOver chain
+  outputSource: over_chain/output
+- id: Filtered syntenic net
+  doc: Syntenic net filtered to syntenic fills (netFilter -syn).
+  outputSource: syn_net/out
+- id: Syntenic net MAF
+  doc: multiz input for close genomes
+  outputSource: synnet_maf/out
+- id: Reciprocal-best chain
+  doc: Reciprocal-best chains in the target reference frame (doRecipBest.pl).
+  outputSource: rb_chain/out
+- id: Reciprocal-best net
+  doc: Reciprocal-best net in the target reference frame, annotated by netSyntenic.
+  outputSource: rb_net/out
+- id: Reciprocal-best MAF
+  doc: multiz input for other genomes
+  outputSource: rbest_maf/out
+- id: LASTZ LAV alignments
+  doc: Per-element LAV alignments from mapped LASTZ gapped extension, the raw alignment
+    record. For whole-genome pairs it is by far the largest output; keep it only if
+    a downstream consumer needs LAV.
+  outputSource: lastz_lav/output
+steps:
+- id: kegalign
+  label: kegalign
+  doc: 'Seed, filter and gap-free extension on the GPU. `bundle_selector: collection`
+    makes it emit pair files instead of data_package.tgz; the tarball path is untouched
+    and still available.
+
+    ⚠ The format set here is INERT on the collection path -- kegalign.xml says so
+    in its own words: `--format` still selects what KegAlign writes into its command
+    lines, and nothing on this path reads them. The format that reaches lastz is `output_format`,
+    below. Do not "fix" the two to agree; they are not the same setting.
+
+
+
+    ⛔ `seed` IS STATE, NOT AN INPUT, AND THAT IS GALAXY''S CONSTRAINT RATHER THAN
+    A CHOICE. It is a CONDITIONAL SELECTOR: the selected case determines the step''s
+    structure, so it has to be known when the workflow is defined. Wired to a `text`
+    input, the workflow imports cleanly with zero step errors and then refuses every
+    invocation with `The selected case is unavailable/invalid` -- measured on laila
+    2026-09-24. Every other seeding parameter is a plain scalar and connects normally.
+
+    ⚠ So changing the seed means editing this document. `12of19` is both the tool
+    default and this project''s settled value; `14of22` was tested and rejected, and
+    it is also what overran the GPU seed buffer.
+
+    '
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/richard-burhans/kegalign/kegalign/0.3.4+galaxy5
+  tool_version: 0.3.4+galaxy5
+  tool_shed_repository:
+    name: kegalign
+    changeset_revision: 992d8a5d3d62
+    owner: richard-burhans
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 363
+    left: 380
+  state:
+    bundle_selector: collection
+    sequence_options:
+      strand_selector: both
+    output_options:
+      format:
+        format_selector: maf
+        maf_type: maf-
+    scoring_options:
+      ambiguous_selector: x
+      ambiguous_params:
+        set_ambiguous_params_selector: 'false'
+      scoring:
+        __class__: ConnectedValue
+    gapped_extension_options:
+      notrivial: false
+      gappedthresh:
+        __class__: ConnectedValue
+      ydrop:
+        __class__: ConnectedValue
+    interpolation_options:
+      inner: -1
+    developer:
+      alignment_type: vertebrates_default
+    system_options:
+      wga_chunk_size: 250000
+      lastz_interval_size: 10000000
+      seq_block_size: 400000000
+      debug: true
+      num_gpu:
+        __class__: ConnectedValue
+    seeding_options:
+      seed:
+        seed_selector: 12of19
+      step: 1
+      notransition:
+        __class__: ConnectedValue
+    target:
+      __class__: ConnectedValue
+    query:
+      __class__: ConnectedValue
+    ungapped_extension_options:
+      hspthresh:
+        __class__: ConnectedValue
+      xdrop:
+        __class__: ConnectedValue
+      noentropy:
+        __class__: ConnectedValue
+    batch_lines:
+      __class__: ConnectedValue
+  in:
+  - source: Target genome FASTA
+    id: target
+  - source: Query genome FASTA
+    id: query
+  - source: LASTZ scoring matrix
+    id: scoring_options|scoring
+  - source: Disallow transitions (T=2)
+    id: seeding_options|notransition
+  - source: HSP threshold (K)
+    id: ungapped_extension_options|hspthresh
+  - source: X-drop threshold (X)
+    id: ungapped_extension_options|xdrop
+  - source: Disable entropy filtering
+    id: ungapped_extension_options|noentropy
+  - source: Gapped threshold (L)
+    id: gapped_extension_options|gappedthresh
+  - source: Y-drop threshold (Y)
+    id: gapped_extension_options|ydrop
+  - source: KegAlign segment lines per batch
+    id: batch_lines
+  - source: Number of GPUs for KegAlign
+    id: system_options|num_gpu
+  out: []
+- id: lastz_lav
+  label: lastz_lav
+  doc: Mapped LASTZ gapped extension over each KegAlign pair file emitting LAV alignments.
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/richard-burhans/growler_lastz_lav/growler_lastz_lav/1.04.52+galaxy5
+  tool_version: 1.04.52+galaxy5
+  tool_shed_repository:
+    name: growler_lastz_lav
+    changeset_revision: 6de107e63738
+    owner: richard-burhans
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 363
+    left: 680
+  state:
+    pair:
+      __class__: ConnectedValue
+    target:
+      __class__: ConnectedValue
+    query:
+      __class__: ConnectedValue
+    scores:
+      __class__: ConnectedValue
+    gappedthresh:
+      __class__: ConnectedValue
+    ydrop:
+      __class__: ConnectedValue
+    inner:
+      __class__: ConnectedValue
+    masking:
+      __class__: ConnectedValue
+  in:
+  - source: kegalign/pairs
+    id: pair
+  - source: kegalign/target_2bit
+    id: target
+  - source: kegalign/query_2bit
+    id: query
+  - source: LASTZ scoring matrix
+    id: scores
+  - source: Gapped threshold (L)
+    id: gappedthresh
+  - source: Y-drop threshold (Y)
+    id: ydrop
+  - source: Inner interpolation threshold (H)
+    id: inner
+  - source: Dynamic masking threshold (M)
+    id: masking
+  out: []
+- id: lavtopsl
+  label: lavtopsl
+  doc: Convert LASTZ LAV alignments to PSL format (UCSC lavToPsl).
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/richard-burhans/ucsc_lavtopsl/ucsc_lavtopsl/482+galaxy2
+  tool_version: 482+galaxy2
+  tool_shed_repository:
+    name: ucsc_lavtopsl
+    changeset_revision: 5841cd0a65c6
+    owner: richard-burhans
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 363
+    left: 980
+  state:
+    input:
+      __class__: ConnectedValue
+  in:
+  - source: lastz_lav/output
+    id: input
+  out: []
+- id: axtchain
+  label: axtchain
+  doc: Chain PSL alignments with scoring matrix and linear gap table (UCSC axtChain).
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/iuc/ucsc_axtchain/ucsc_axtchain/482+galaxy3
+  tool_version: 482+galaxy3
+  tool_shed_repository:
+    name: ucsc_axtchain
+    changeset_revision: 86b758c95d19
+    owner: iuc
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 363
+    left: 1280
+  state:
+    linear_gap_options:
+      linear_gap: linear_gap_file
+      lineargap_input:
+        __class__: ConnectedValue
+    details_output: false
+    in_aln:
+      __class__: ConnectedValue
+    in_target:
+      __class__: ConnectedValue
+    in_query:
+      __class__: ConnectedValue
+    scoreScheme:
+      __class__: ConnectedValue
+    minScore:
+      __class__: ConnectedValue
+  in:
+  - source: lavtopsl/output
+    id: in_aln
+  - source: kegalign/target_2bit
+    id: in_target
+  - source: kegalign/query_2bit
+    id: in_query
+  - source: LASTZ scoring matrix
+    id: scoreScheme
+  - source: Minimum chain score
+    id: minScore
+  - source: axtChain linear gap table
+    id: linear_gap_options|lineargap_input
+  out: []
+- id: chainantirepeat
+  label: chainantirepeat
+  doc: Filter chains dominated by low-complexity or simple repeats (UCSC chainAntiRepeat).
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/iuc/ucsc_chainantirepeat/ucsc_chainantirepeat/482+galaxy0
+  tool_version: 482+galaxy0
+  tool_shed_repository:
+    name: ucsc_chainantirepeat
+    changeset_revision: 9f2d2c96a189
+    owner: iuc
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 363
+    left: 1580
+  state:
+    minScore: null
+    noCheckScore: null
+    in_chain:
+      __class__: ConnectedValue
+    in_target:
+      __class__: ConnectedValue
+    in_query:
+      __class__: ConnectedValue
+  in:
+  - source: axtchain/out
+    id: in_chain
+  - source: kegalign/target_2bit
+    id: in_target
+  - source: kegalign/query_2bit
+    id: in_query
+  out: []
+- id: chainmergesort
+  label: chainmergesort
+  doc: Merge and score-sort per-pair chains while renumbering chain IDs (UCSC chainMergeSort).
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/richard-burhans/ucsc_chainmergesort/ucsc_chainmergesort/482+galaxy4
+  tool_version: 482+galaxy4
+  tool_shed_repository:
+    name: ucsc_chainmergesort
+    changeset_revision: 6a308500a705
+    owner: richard-burhans
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 363
+    left: 1880
+  state:
+    in_chains:
+      __class__: ConnectedValue
+  in:
+  - source: chainantirepeat/out
+    id: in_chains
+  out: []
+- id: prenet
+  label: prenet
+  doc: Filter chains prior to netting (UCSC chainPreNet).
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/iuc/ucsc_chainprenet/ucsc_chainprenet/482+galaxy0
+  tool_version: 482+galaxy0
+  tool_shed_repository:
+    name: ucsc_chainprenet
+    changeset_revision: 2a417e645e61
+    owner: iuc
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 1325
+    left: 380
+  state:
+    target_reference_index_source:
+      target_reference_index_source_selector: history
+      in_tar_ref_index:
+        __class__: ConnectedValue
+    query_reference_index_source:
+      query_reference_index_source_selector: history
+      in_que_ref_index:
+        __class__: ConnectedValue
+    pad: null
+    inclHap: false
+    in_chain:
+      __class__: ConnectedValue
+  in:
+  - source: chainmergesort/out
+    id: in_chain
+  - source: Target chromosome sizes
+    id: target_reference_index_source|in_tar_ref_index
+  - source: Query chromosome sizes
+    id: query_reference_index_source|in_que_ref_index
+  out: []
+- id: net
+  label: net
+  doc: Build hierarchical syntenic net with minSpace=1 (UCSC chainNet).
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/iuc/ucsc_chainnet/ucsc_chainnet/482+galaxy0
+  tool_version: 482+galaxy0
+  tool_shed_repository:
+    name: ucsc_chainnet
+    changeset_revision: 5b65a92be96c
+    owner: iuc
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 1325
+    left: 680
+  state:
+    target_reference_index_source:
+      target_reference_index_source_selector: history
+      in_tar_ref_index:
+        __class__: ConnectedValue
+    query_reference_index_source:
+      query_reference_index_source_selector: history
+      in_que_ref_index:
+        __class__: ConnectedValue
+    minSpace: 1
+    minScore: null
+    minFill: null
+    inclHap: false
+    verbose: null
+    in_chain:
+      __class__: ConnectedValue
+  in:
+  - source: prenet/out
+    id: in_chain
+  - source: Target chromosome sizes
+    id: target_reference_index_source|in_tar_ref_index
+  - source: Query chromosome sizes
+    id: query_reference_index_source|in_que_ref_index
+  out: []
+- id: netsyntenic
+  label: netsyntenic
+  doc: Annotate net fills with synteny classifications (UCSC netSyntenic).
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/iuc/ucsc_netsyntenic/ucsc_netsyntenic/482+galaxy0
+  tool_version: 482+galaxy0
+  tool_shed_repository:
+    name: ucsc_netsyntenic
+    changeset_revision: 1999f87602f7
+    owner: iuc
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 1325
+    left: 980
+  state:
+    in_net:
+      __class__: ConnectedValue
+  in:
+  - source: net/targetNet
+    id: in_net
+  out: []
+- id: over_subset
+  label: over_subset
+  doc: Subset chains to those selected in the syntenic net (UCSC netChainSubset).
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/iuc/ucsc_netchainsubset/ucsc_netchainsubset/482+galaxy0
+  tool_version: 482+galaxy0
+  tool_shed_repository:
+    name: ucsc_netchainsubset
+    changeset_revision: 794cf52edccc
+    owner: iuc
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 1325
+    left: 1280
+  state:
+    splitOnInsert: false
+    wholeChains: false
+    skipMissing: false
+    in_net:
+      __class__: ConnectedValue
+    in_chain:
+      __class__: ConnectedValue
+  in:
+  - source: netsyntenic/out
+    id: in_net
+  - source: chainmergesort/out
+    id: in_chain
+  out: []
+- id: over_chain
+  label: over_chain
+  doc: Stitch split chain IDs into the liftOver chain (UCSC chainStitchId).
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/richard-burhans/ucsc_chainstitchid/ucsc_chainstitchid/482+galaxy1
+  tool_version: 482+galaxy1
+  tool_shed_repository:
+    name: ucsc_chainstitchid
+    changeset_revision: 5af62d1f16dd
+    owner: richard-burhans
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 1325
+    left: 1580
+  state:
+    input:
+      __class__: ConnectedValue
+  in:
+  - source: over_subset/out
+    id: input
+  out: []
+- id: syn_net
+  label: syn_net
+  doc: Filter net to syntenic fills (UCSC netFilter -syn).
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/iuc/ucsc_netfilter/ucsc_netfilter/482+galaxy0
+  tool_version: 482+galaxy0
+  tool_shed_repository:
+    name: ucsc_netfilter
+    changeset_revision: 5c3fa42d003f
+    owner: iuc
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 1822
+    left: 1280
+  state:
+    synteny:
+      syn_filter: filtersyn
+      syntype: -syn
+      minSynScore: null
+      minSynSize: null
+      minSynAli: null
+    minGap: null
+    in_net:
+      __class__: ConnectedValue
+  in:
+  - source: netsyntenic/out
+    id: in_net
+  out: []
+- id: synnet_axt
+  label: synnet_axt
+  doc: Convert filtered syntenic net to AXT alignments (UCSC netToAxt).
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/iuc/ucsc_nettoaxt/ucsc_nettoaxt/482+galaxy0
+  tool_version: 482+galaxy0
+  tool_shed_repository:
+    name: ucsc_nettoaxt
+    changeset_revision: d8807bae7b3f
+    owner: iuc
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 1822
+    left: 1880
+  state:
+    qChain: false
+    maxGap: null
+    noSplit: false
+    in_net:
+      __class__: ConnectedValue
+    in_chain:
+      __class__: ConnectedValue
+    in_target:
+      __class__: ConnectedValue
+    in_query:
+      __class__: ConnectedValue
+  in:
+  - source: syn_net/out
+    id: in_net
+  - source: over_chain/output
+    id: in_chain
+  - source: kegalign/target_2bit
+    id: in_target
+  - source: kegalign/query_2bit
+    id: in_query
+  out: []
+- id: synnet_sorted
+  label: synnet_sorted
+  doc: Sort syntenic net AXT alignments by target coordinate (UCSC axtSort).
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/richard-burhans/ucsc_axtsort/ucsc_axtsort/482+galaxy2
+  tool_version: 482+galaxy2
+  tool_shed_repository:
+    name: ucsc_axtsort
+    changeset_revision: d38f0d2f4e14
+    owner: richard-burhans
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 1822
+    left: 2180
+  state:
+    input:
+      __class__: ConnectedValue
+  in:
+  - source: synnet_axt/out
+    id: input
+  out: []
+- id: synnet_maf
+  label: synnet_maf
+  doc: Convert sorted syntenic net AXT to MAF format (UCSC axtToMaf).
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/iuc/ucsc_axttomaf/ucsc_axtomaf/482+galaxy1
+  tool_version: 482+galaxy1
+  tool_shed_repository:
+    name: ucsc_axttomaf
+    changeset_revision: 92c81e03341c
+    owner: iuc
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 1822
+    left: 2480
+  state:
+    target_reference_index_source:
+      target_reference_index_source_selector: history
+      in_tar_ref_index:
+        __class__: ConnectedValue
+    query_reference_index_source:
+      query_reference_index_source_selector: history
+      in_que_ref_index:
+        __class__: ConnectedValue
+    t_prefix: null
+    q_prefix: null
+    score: false
+    scoreZero: false
+    in_axt:
+      __class__: ConnectedValue
+  in:
+  - source: synnet_sorted/output
+    id: in_axt
+  - source: Target chromosome sizes
+    id: target_reference_index_source|in_tar_ref_index
+  - source: Query chromosome sizes
+    id: query_reference_index_source|in_que_ref_index
+  out: []
+- id: rb_stitch1
+  label: rb_stitch1
+  doc: Stitch liftOver chain IDs prior to query-side reciprocal-best swap (UCSC chainStitchId).
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/richard-burhans/ucsc_chainstitchid/ucsc_chainstitchid/482+galaxy1
+  tool_version: 482+galaxy1
+  tool_shed_repository:
+    name: ucsc_chainstitchid
+    changeset_revision: 5af62d1f16dd
+    owner: richard-burhans
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 2337
+    left: 380
+  state:
+    input:
+      __class__: ConnectedValue
+  in:
+  - source: over_chain/output
+    id: input
+  out: []
+- id: rb_swap1
+  label: rb_swap1
+  doc: Swap target and query coordinates for query-side reciprocal-best netting (UCSC
+    chainSwap).
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/iuc/ucsc_chainswap/ucsc_chainswap/482+galaxy0
+  tool_version: 482+galaxy0
+  tool_shed_repository:
+    name: ucsc_chainswap
+    changeset_revision: 6a7085c7777e
+    owner: iuc
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 2337
+    left: 680
+  state:
+    in_chain:
+      __class__: ConnectedValue
+  in:
+  - source: rb_stitch1/output
+    id: in_chain
+  out: []
+- id: rb_sort1
+  label: rb_sort1
+  doc: Score-sort swapped chains (UCSC chainSort).
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/iuc/ucsc_chainsort/ucsc_chainsort/482+galaxy0
+  tool_version: 482+galaxy0
+  tool_shed_repository:
+    name: ucsc_chainsort
+    changeset_revision: 07c87c2ab74b
+    owner: iuc
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 2337
+    left: 980
+  state:
+    sort_by: ''
+    in_chain:
+      __class__: ConnectedValue
+  in:
+  - source: rb_swap1/out
+    id: in_chain
+  out: []
+- id: rb_prenet_q
+  label: rb_prenet_q
+  doc: Pre-net swapped chains in query reference coordinates (UCSC chainPreNet).
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/iuc/ucsc_chainprenet/ucsc_chainprenet/482+galaxy0
+  tool_version: 482+galaxy0
+  tool_shed_repository:
+    name: ucsc_chainprenet
+    changeset_revision: 2a417e645e61
+    owner: iuc
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 2337
+    left: 1280
+  state:
+    target_reference_index_source:
+      target_reference_index_source_selector: history
+      in_tar_ref_index:
+        __class__: ConnectedValue
+    query_reference_index_source:
+      query_reference_index_source_selector: history
+      in_que_ref_index:
+        __class__: ConnectedValue
+    pad: null
+    inclHap: false
+    in_chain:
+      __class__: ConnectedValue
+  in:
+  - source: rb_sort1/out
+    id: in_chain
+  - source: Query chromosome sizes
+    id: target_reference_index_source|in_tar_ref_index
+  - source: Target chromosome sizes
+    id: query_reference_index_source|in_que_ref_index
+  out: []
+- id: rb_net_q
+  label: rb_net_q
+  doc: Net swapped chains in query reference coordinates (UCSC chainNet).
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/iuc/ucsc_chainnet/ucsc_chainnet/482+galaxy0
+  tool_version: 482+galaxy0
+  tool_shed_repository:
+    name: ucsc_chainnet
+    changeset_revision: 5b65a92be96c
+    owner: iuc
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 2337
+    left: 1580
+  state:
+    target_reference_index_source:
+      target_reference_index_source_selector: history
+      in_tar_ref_index:
+        __class__: ConnectedValue
+    query_reference_index_source:
+      query_reference_index_source_selector: history
+      in_que_ref_index:
+        __class__: ConnectedValue
+    minSpace: 1
+    minScore: 0
+    minFill: null
+    inclHap: false
+    verbose: null
+    in_chain:
+      __class__: ConnectedValue
+  in:
+  - source: rb_prenet_q/out
+    id: in_chain
+  - source: Query chromosome sizes
+    id: target_reference_index_source|in_tar_ref_index
+  - source: Target chromosome sizes
+    id: query_reference_index_source|in_que_ref_index
+  out: []
+- id: rb_syn_q
+  label: rb_syn_q
+  doc: Annotate query-side reciprocal-best net synteny (UCSC netSyntenic).
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/iuc/ucsc_netsyntenic/ucsc_netsyntenic/482+galaxy0
+  tool_version: 482+galaxy0
+  tool_shed_repository:
+    name: ucsc_netsyntenic
+    changeset_revision: 1999f87602f7
+    owner: iuc
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 2337
+    left: 1880
+  state:
+    in_net:
+      __class__: ConnectedValue
+  in:
+  - source: rb_net_q/targetNet
+    id: in_net
+  out: []
+- id: rb_subset
+  label: rb_subset
+  doc: Subset swapped chains by query-side reciprocal-best net (UCSC netChainSubset).
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/iuc/ucsc_netchainsubset/ucsc_netchainsubset/482+galaxy0
+  tool_version: 482+galaxy0
+  tool_shed_repository:
+    name: ucsc_netchainsubset
+    changeset_revision: 794cf52edccc
+    owner: iuc
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 2337
+    left: 2180
+  state:
+    splitOnInsert: false
+    wholeChains: false
+    skipMissing: false
+    in_net:
+      __class__: ConnectedValue
+    in_chain:
+      __class__: ConnectedValue
+  in:
+  - source: rb_syn_q/out
+    id: in_net
+  - source: rb_sort1/out
+    id: in_chain
+  out: []
+- id: rb_stitch2
+  label: rb_stitch2
+  doc: Stitch query-side reciprocal-best chain IDs (UCSC chainStitchId).
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/richard-burhans/ucsc_chainstitchid/ucsc_chainstitchid/482+galaxy1
+  tool_version: 482+galaxy1
+  tool_shed_repository:
+    name: ucsc_chainstitchid
+    changeset_revision: 5af62d1f16dd
+    owner: richard-burhans
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 2968
+    left: 380
+  state:
+    input:
+      __class__: ConnectedValue
+  in:
+  - source: rb_subset/out
+    id: input
+  out: []
+- id: rb_swap2
+  label: rb_swap2
+  doc: Swap coordinates back to target reference frame (UCSC chainSwap).
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/iuc/ucsc_chainswap/ucsc_chainswap/482+galaxy0
+  tool_version: 482+galaxy0
+  tool_shed_repository:
+    name: ucsc_chainswap
+    changeset_revision: 6a7085c7777e
+    owner: iuc
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 2968
+    left: 680
+  state:
+    in_chain:
+      __class__: ConnectedValue
+  in:
+  - source: rb_stitch2/output
+    id: in_chain
+  out: []
+- id: rb_chain
+  label: rb_chain
+  doc: Score-sort reciprocal-best chains in target reference frame (UCSC chainSort).
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/iuc/ucsc_chainsort/ucsc_chainsort/482+galaxy0
+  tool_version: 482+galaxy0
+  tool_shed_repository:
+    name: ucsc_chainsort
+    changeset_revision: 07c87c2ab74b
+    owner: iuc
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 2968
+    left: 980
+  state:
+    sort_by: ''
+    in_chain:
+      __class__: ConnectedValue
+  in:
+  - source: rb_swap2/out
+    id: in_chain
+  out: []
+- id: rb_prenet_t
+  label: rb_prenet_t
+  doc: Pre-net reciprocal-best chains in target reference coordinates (UCSC chainPreNet).
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/iuc/ucsc_chainprenet/ucsc_chainprenet/482+galaxy0
+  tool_version: 482+galaxy0
+  tool_shed_repository:
+    name: ucsc_chainprenet
+    changeset_revision: 2a417e645e61
+    owner: iuc
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 2968
+    left: 1280
+  state:
+    target_reference_index_source:
+      target_reference_index_source_selector: history
+      in_tar_ref_index:
+        __class__: ConnectedValue
+    query_reference_index_source:
+      query_reference_index_source_selector: history
+      in_que_ref_index:
+        __class__: ConnectedValue
+    pad: null
+    inclHap: false
+    in_chain:
+      __class__: ConnectedValue
+  in:
+  - source: rb_chain/out
+    id: in_chain
+  - source: Target chromosome sizes
+    id: target_reference_index_source|in_tar_ref_index
+  - source: Query chromosome sizes
+    id: query_reference_index_source|in_que_ref_index
+  out: []
+- id: rb_net_t
+  label: rb_net_t
+  doc: Net reciprocal-best chains in target reference coordinates (UCSC chainNet).
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/iuc/ucsc_chainnet/ucsc_chainnet/482+galaxy0
+  tool_version: 482+galaxy0
+  tool_shed_repository:
+    name: ucsc_chainnet
+    changeset_revision: 5b65a92be96c
+    owner: iuc
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 2968
+    left: 1580
+  state:
+    target_reference_index_source:
+      target_reference_index_source_selector: history
+      in_tar_ref_index:
+        __class__: ConnectedValue
+    query_reference_index_source:
+      query_reference_index_source_selector: history
+      in_que_ref_index:
+        __class__: ConnectedValue
+    minSpace: 1
+    minScore: 0
+    minFill: null
+    inclHap: false
+    verbose: null
+    in_chain:
+      __class__: ConnectedValue
+  in:
+  - source: rb_prenet_t/out
+    id: in_chain
+  - source: Target chromosome sizes
+    id: target_reference_index_source|in_tar_ref_index
+  - source: Query chromosome sizes
+    id: query_reference_index_source|in_que_ref_index
+  out: []
+- id: rb_net
+  label: rb_net
+  doc: Annotate final target-side reciprocal-best net synteny (UCSC netSyntenic).
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/iuc/ucsc_netsyntenic/ucsc_netsyntenic/482+galaxy0
+  tool_version: 482+galaxy0
+  tool_shed_repository:
+    name: ucsc_netsyntenic
+    changeset_revision: 1999f87602f7
+    owner: iuc
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 2968
+    left: 1880
+  state:
+    in_net:
+      __class__: ConnectedValue
+  in:
+  - source: rb_net_t/targetNet
+    id: in_net
+  out: []
+- id: rbest_axt
+  label: rbest_axt
+  doc: Convert reciprocal-best net to AXT alignments (UCSC netToAxt).
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/iuc/ucsc_nettoaxt/ucsc_nettoaxt/482+galaxy0
+  tool_version: 482+galaxy0
+  tool_shed_repository:
+    name: ucsc_nettoaxt
+    changeset_revision: d8807bae7b3f
+    owner: iuc
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 3465
+    left: 2180
+  state:
+    qChain: false
+    maxGap: null
+    noSplit: false
+    in_net:
+      __class__: ConnectedValue
+    in_chain:
+      __class__: ConnectedValue
+    in_target:
+      __class__: ConnectedValue
+    in_query:
+      __class__: ConnectedValue
+  in:
+  - source: rb_net/out
+    id: in_net
+  - source: rb_chain/out
+    id: in_chain
+  - source: kegalign/target_2bit
+    id: in_target
+  - source: kegalign/query_2bit
+    id: in_query
+  out: []
+- id: rbest_sorted
+  label: rbest_sorted
+  doc: Sort reciprocal-best AXT alignments by target coordinate (UCSC axtSort).
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/richard-burhans/ucsc_axtsort/ucsc_axtsort/482+galaxy2
+  tool_version: 482+galaxy2
+  tool_shed_repository:
+    name: ucsc_axtsort
+    changeset_revision: d38f0d2f4e14
+    owner: richard-burhans
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 3465
+    left: 2480
+  state:
+    input:
+      __class__: ConnectedValue
+  in:
+  - source: rbest_axt/out
+    id: input
+  out: []
+- id: rbest_maf
+  label: rbest_maf
+  doc: Convert sorted reciprocal-best AXT to MAF format (UCSC axtToMaf).
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/iuc/ucsc_axttomaf/ucsc_axtomaf/482+galaxy1
+  tool_version: 482+galaxy1
+  tool_shed_repository:
+    name: ucsc_axttomaf
+    changeset_revision: 92c81e03341c
+    owner: iuc
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 3465
+    left: 2780
+  state:
+    target_reference_index_source:
+      target_reference_index_source_selector: history
+      in_tar_ref_index:
+        __class__: ConnectedValue
+    query_reference_index_source:
+      query_reference_index_source_selector: history
+      in_que_ref_index:
+        __class__: ConnectedValue
+    t_prefix: null
+    q_prefix: null
+    score: false
+    scoreZero: false
+    in_axt:
+      __class__: ConnectedValue
+  in:
+  - source: rbest_sorted/output
+    id: in_axt
+  - source: Target chromosome sizes
+    id: target_reference_index_source|in_tar_ref_index
+  - source: Query chromosome sizes
+    id: query_reference_index_source|in_que_ref_index
+  out: []
+comments:
+- position:
+  - 0.0
+  - 0.0
+  size:
+  - 3000.0
+  - 190.0
+  color: none
+  type: markdown
+  text: '## Growler UCSC pair (KegAlign + UCSC chain/net, flat)
+
+
+    **How to read this workflow.** Columns follow a topological sort of the steps,
+    wrapped into
+
+    bands read like lines of text, with the inputs in yellow down the left; the grey
+    outer frames are UCSC''s
+
+    two scripts, and each numbered frame inside is one stage. Everything after KegAlign
+    is a command from UCSC''s own scripts, wired in their order
+
+    (kent @d4e9b27): **blue, green, orange** are `doBlastzChainNet.pl`, **pink, red**
+    are `doRecipBest.pl`; the
+
+    frame titles give the commands and script line numbers. The orange and red MAFs
+    are the multiz
+
+    inputs: synNet for close genomes, reciprocal best for the rest. Generated by galaxytools
+
+    `workflows/growler/assemble_ucsc.py`, which asserts this wiring.'
+tags:
+- comparative-genomics
+- whole-genome-alignment
+- kegalign
+- lastz
+- ucsc-chain-net
+creator:
+- name: Richard Burhans
+  identifier: https://orcid.org/0009-0006-5949-0958
+  class: Person
+license: MIT
+release: '0.1'

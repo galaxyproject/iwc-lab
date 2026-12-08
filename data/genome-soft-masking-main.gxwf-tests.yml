@@ -1,0 +1,50 @@
+- doc: Soft-mask two small genomic sequence slices across all four maskers, verify
+    BED6 tracks, soft-masked FASTA, chromosome sizes, and coverage summary table.
+  job:
+    Genome assemblies:
+      class: Collection
+      collection_type: list
+      elements:
+      - class: File
+        filetype: fasta
+        identifier: sampleA
+        location: https://raw.githubusercontent.com/galaxyproject/iwc-lab/main/workflows/comparative-genomics/genome-soft-masking/test-data/cs10_A.fa
+      - class: File
+        filetype: fasta
+        identifier: sampleB
+        location: https://raw.githubusercontent.com/galaxyproject/iwc-lab/main/workflows/comparative-genomics/genome-soft-masking/test-data/cs10_B.fa
+  outputs:
+    Chromosome sizes:
+      class: Collection
+      element_tests:
+        sampleA:
+          asserts:
+          - n: 2
+            that: has_n_columns
+    Masking coverage table:
+      asserts:
+      - text: dustmasker
+        that: has_text
+      - text: windowmasker
+        that: has_text
+      - text: tantan
+        that: has_text
+      - text: fastan
+        that: has_text
+      - text: union
+        that: has_text
+      - text: sampleA
+        that: has_text
+      - text: sampleB
+        that: has_text
+    Soft-masked assemblies:
+      class: Collection
+      element_tests:
+        sampleA:
+          asserts:
+          - min: 1000
+            that: has_size
+        sampleB:
+          asserts:
+          - min: 1000
+            that: has_size

@@ -1,0 +1,448 @@
+class: GalaxyWorkflow
+label: UCSC Assembly Hub Track and Manifest Builder
+doc: 'This workflow builds the core binary track and manifest artifacts required for
+
+  a UCSC Genome Browser assembly hub from comparative genomics outputs: 2bit
+
+  genome sequences, reference-anchored bigMaf multiple-alignment tracks,
+
+  directed pairwise bigChain and bigLink tracks, BigBed12 gene annotation
+
+  tracks, and the hub genomes.txt manifest.
+
+  '
+inputs:
+- position:
+    top: 0
+    left: 0
+  id: Genome assemblies
+  doc: List collection of genome FASTA files (one per assembly in the hub, keyed by
+    assembly identifier) converted to 2bit via faToTwoBit.
+  type: collection
+  collection_type: list
+- position:
+    top: 120
+    left: 0
+  id: Multiple alignment MAFs
+  doc: List collection of multi-species MAF files whose s-lines are prefixed with
+    assembly identifiers matching Reference genome identifier.
+  type: collection
+  collection_type: list
+- position:
+    top: 240
+    left: 0
+  id: Directed pairwise chains
+  doc: List collection of directed cleaned pairwise UCSC chain files converted to
+    bigChain and bigLink BigBed tracks (using target chrom.sizes derived from each
+    chain header).
+  type: collection
+  collection_type: list
+- position:
+    top: 360
+    left: 0
+  id: Gene annotation GFF3s
+  doc: List collection of GFF3 gene annotation files on the reference assembly converted
+    to BigBed12 tracks.
+  type: collection
+  collection_type: list
+- position:
+    top: 480
+    left: 0
+  id: Reference chromosome sizes
+  doc: Reference assembly chrom.sizes (`chrom<TAB>length`) used for bigMaf and annotation
+    BigBed compilation.
+  format:
+  - tabular
+  type: data
+- position:
+    top: 600
+    left: 0
+  id: Hub genome metadata
+  doc: Per-assembly metadata TSV (`accession`, `defaultPos`, `organism`, `scientificName`,
+    `description`) for build_genomes_txt.
+  format:
+  - tabular
+  type: data
+- position:
+    top: 720
+    left: 0
+  id: bigMaf autoSql schema
+  doc: UCSC bigMaf.as autoSql schema for bedToBigBed -type=bed3+1.
+  format:
+  - txt
+  type: data
+- position:
+    top: 840
+    left: 0
+  id: bigChain autoSql schema
+  doc: UCSC bigChain.as autoSql schema for bedToBigBed -type=bed6+6.
+  format:
+  - txt
+  type: data
+- position:
+    top: 960
+    left: 0
+  id: bigLink autoSql schema
+  doc: UCSC bigLink.as autoSql schema for bedToBigBed -type=bed4+1.
+  format:
+  - txt
+  type: data
+- position:
+    top: 1080
+    left: 0
+  id: Reference genome identifier
+  doc: Reference assembly identifier prefixing reference rows in Multiple alignment
+    MAFs (e.g. GCA_900093555.2).
+  type: string
+outputs:
+- id: TwoBit assemblies
+  doc: Per-assembly UCSC 2bit sequence files.
+  outputSource: fa_to_2bit/output
+- id: UCSC bigMaf tracks
+  doc: Per-MAF UCSC bigMaf BigBed tracks (`bed3+1`).
+  outputSource: bigmaf_bb/output
+- id: UCSC bigChain tracks
+  doc: Per-pair UCSC bigChain BigBed tracks (`bed6+6`).
+  outputSource: bigchain_bb/output
+- id: UCSC bigLink tracks
+  doc: Per-pair UCSC bigLink BigBed tracks (`bed4+1`).
+  outputSource: biglink_bb/output
+- id: Gene annotation BigBed tracks
+  doc: Per-GFF3 gene annotation BigBed12 tracks.
+  outputSource: annot_bb/output
+- id: Hub genomes definition
+  doc: Global UCSC assembly hub genomes.txt manifest.
+  outputSource: build_genomes_txt/output
+steps:
+- id: fa_to_2bit
+  label: fa_to_2bit
+  doc: Convert each assembly FASTA to UCSC 2bit format.
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/richard-burhans/ucsc_fatotwobit/ucsc_fatotwobit/482+galaxy1
+  tool_version: 482+galaxy1
+  tool_shed_repository:
+    name: ucsc_fatotwobit
+    changeset_revision: 4bd3af43100c
+    owner: richard-burhans
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 0
+    left: 340
+  in:
+  - source: Genome assemblies
+    id: input
+  out: []
+- id: process_maf
+  label: process_maf
+  doc: Filter to blocks containing the reference genome, reorder s-lines reference-first,
+    and sort by reference coordinates.
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/richard-burhans/process_maf/process_maf/1.0.0+galaxy0
+  tool_version: 1.0.0+galaxy0
+  tool_shed_repository:
+    name: process_maf
+    changeset_revision: a6eb8a7fcb3f
+    owner: richard-burhans
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 140
+    left: 340
+  in:
+  - source: Multiple alignment MAFs
+    id: input_maf
+  - source: Reference genome identifier
+    id: ref_acc
+  out: []
+- id: maf_to_bigmaf_bed
+  label: maf_to_bigmaf_bed
+  doc: Convert normalized MAF blocks to bigMaf BED3+1 text.
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/richard-burhans/maf_to_bigmaf_bed/maf_to_bigmaf_bed/1.0.0+galaxy0
+  tool_version: 1.0.0+galaxy0
+  tool_shed_repository:
+    name: maf_to_bigmaf_bed
+    changeset_revision: c0d5df5bb42c
+    owner: richard-burhans
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 140
+    left: 640
+  in:
+  - source: process_maf/output_maf
+    id: input_maf
+  - source: Reference genome identifier
+    id: ref_acc
+  out: []
+- id: sort_bigmaf_bed
+  label: sort_bigmaf_bed
+  doc: Sort bigMaf BED by chromosome (lexical) and start coordinate (numeric).
+  type: tool
+  tool_id: sort1
+  tool_version: 1.2.0
+  position:
+    top: 140
+    left: 940
+  state:
+    column: 1
+    style: alpha
+    order: ASC
+    column_set:
+    - other_column: 2
+      other_style: num
+      other_order: ASC
+  in:
+  - source: maf_to_bigmaf_bed/output_bed
+    id: input
+  out: []
+- id: bigmaf_bb
+  label: bigmaf_bb
+  doc: Compile sorted bigMaf BED3+1 into a UCSC BigBed track.
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/richard-burhans/ucsc_bedtobigbed/ucsc_bedtobigbed/482+galaxy1
+  tool_version: 482+galaxy1
+  tool_shed_repository:
+    name: ucsc_bedtobigbed
+    changeset_revision: f9cea62e1764
+    owner: richard-burhans
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 140
+    left: 1240
+  state:
+    type: bed3+1
+    tab: true
+  in:
+  - source: sort_bigmaf_bed/out_file1
+    id: bed
+  - source: Reference chromosome sizes
+    id: chrom_sizes
+  - source: bigMaf autoSql schema
+    id: as_file
+  out: []
+- id: chain_to_bigchain
+  label: chain_to_bigchain
+  doc: Convert each directed UCSC chain into bigChain BED6+6, bigLink BED4+1, and
+    element-specific target chrom.sizes.
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/richard-burhans/chain_to_bigchain/chain_to_bigChain/1.0.0+galaxy0
+  tool_version: 1.0.0+galaxy0
+  tool_shed_repository:
+    name: chain_to_bigchain
+    changeset_revision: 287d9cff3f4c
+    owner: richard-burhans
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 320
+    left: 340
+  in:
+  - source: Directed pairwise chains
+    id: chain
+  out: []
+- id: sort_bigchain_bed
+  label: sort_bigchain_bed
+  doc: Sort bigChain BED by chromosome and start coordinate.
+  type: tool
+  tool_id: sort1
+  tool_version: 1.2.0
+  position:
+    top: 280
+    left: 640
+  state:
+    column: 1
+    style: alpha
+    order: ASC
+    column_set:
+    - other_column: 2
+      other_style: num
+      other_order: ASC
+  in:
+  - source: chain_to_bigchain/bigchain_bed
+    id: input
+  out: []
+- id: bigchain_bb
+  label: bigchain_bb
+  doc: Compile sorted bigChain BED6+6 into a UCSC BigBed track using chain-derived
+    target chrom.sizes.
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/richard-burhans/ucsc_bedtobigbed/ucsc_bedtobigbed/482+galaxy1
+  tool_version: 482+galaxy1
+  tool_shed_repository:
+    name: ucsc_bedtobigbed
+    changeset_revision: f9cea62e1764
+    owner: richard-burhans
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 280
+    left: 940
+  state:
+    type: bed6+6
+    tab: true
+  in:
+  - source: sort_bigchain_bed/out_file1
+    id: bed
+  - source: chain_to_bigchain/target_sizes
+    id: chrom_sizes
+  - source: bigChain autoSql schema
+    id: as_file
+  out: []
+- id: sort_biglink_bed
+  label: sort_biglink_bed
+  doc: Sort bigLink BED by chromosome and start coordinate.
+  type: tool
+  tool_id: sort1
+  tool_version: 1.2.0
+  position:
+    top: 420
+    left: 640
+  state:
+    column: 1
+    style: alpha
+    order: ASC
+    column_set:
+    - other_column: 2
+      other_style: num
+      other_order: ASC
+  in:
+  - source: chain_to_bigchain/biglink_bed
+    id: input
+  out: []
+- id: biglink_bb
+  label: biglink_bb
+  doc: Compile sorted bigLink BED4+1 into a UCSC BigBed track using chain-derived
+    target chrom.sizes.
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/richard-burhans/ucsc_bedtobigbed/ucsc_bedtobigbed/482+galaxy1
+  tool_version: 482+galaxy1
+  tool_shed_repository:
+    name: ucsc_bedtobigbed
+    changeset_revision: f9cea62e1764
+    owner: richard-burhans
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 420
+    left: 940
+  state:
+    type: bed4+1
+    tab: true
+  in:
+  - source: sort_biglink_bed/out_file1
+    id: bed
+  - source: chain_to_bigchain/target_sizes
+    id: chrom_sizes
+  - source: bigLink autoSql schema
+    id: as_file
+  out: []
+- id: gff3_to_genepred
+  label: gff3_to_genepred
+  doc: Convert GFF3 gene models to UCSC genePred format.
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/richard-burhans/ucsc_gff3togenepred/ucsc_gff3togenepred/482+galaxy1
+  tool_version: 482+galaxy1
+  tool_shed_repository:
+    name: ucsc_gff3togenepred
+    changeset_revision: 88588a88f33c
+    owner: richard-burhans
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 560
+    left: 340
+  in:
+  - source: Gene annotation GFF3s
+    id: input
+  out: []
+- id: genepred_to_bed
+  label: genepred_to_bed
+  doc: Convert UCSC genePred gene models to BED12 format.
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/richard-burhans/ucsc_genepredtobed/ucsc_genepredtobed/482+galaxy1
+  tool_version: 482+galaxy1
+  tool_shed_repository:
+    name: ucsc_genepredtobed
+    changeset_revision: ac8d08f421cb
+    owner: richard-burhans
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 560
+    left: 640
+  in:
+  - source: gff3_to_genepred/output
+    id: input
+  out: []
+- id: sort_annot_bed
+  label: sort_annot_bed
+  doc: Sort gene annotation BED12 by chromosome and start coordinate.
+  type: tool
+  tool_id: sort1
+  tool_version: 1.2.0
+  position:
+    top: 560
+    left: 940
+  state:
+    column: 1
+    style: alpha
+    order: ASC
+    column_set:
+    - other_column: 2
+      other_style: num
+      other_order: ASC
+  in:
+  - source: genepred_to_bed/output
+    id: input
+  out: []
+- id: annot_bb
+  label: annot_bb
+  doc: Compile sorted BED12 gene models into a UCSC BigBed12 track.
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/richard-burhans/ucsc_bedtobigbed/ucsc_bedtobigbed/482+galaxy1
+  tool_version: 482+galaxy1
+  tool_shed_repository:
+    name: ucsc_bedtobigbed
+    changeset_revision: f9cea62e1764
+    owner: richard-burhans
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 560
+    left: 1240
+  state:
+    type: bed12
+    tab: true
+  in:
+  - source: sort_annot_bed/out_file1
+    id: bed
+  - source: Reference chromosome sizes
+    id: chrom_sizes
+  out: []
+- id: build_genomes_txt
+  label: build_genomes_txt
+  doc: Generate the global UCSC assembly hub genomes.txt manifest from assembly metadata.
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/richard-burhans/build_genomes_txt/build_genomes_txt/1.0.0+galaxy0
+  tool_version: 1.0.0+galaxy0
+  tool_shed_repository:
+    name: build_genomes_txt
+    changeset_revision: fdb4bb42d428
+    owner: richard-burhans
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 720
+    left: 340
+  in:
+  - source: Hub genome metadata
+    id: metadata
+  out: []
+comments: []
+tags:
+- comparative-genomics
+- ucsc-hub
+- bigmaf
+- bigchain
+- bigbed
+creator:
+- name: Richard Burhans
+  identifier: https://orcid.org/0009-0006-5949-0958
+  class: Person
+- name: Anton Nekrutenko
+  identifier: https://orcid.org/0000-0002-5987-8032
+  class: Person
+license: MIT
+release: '0.1'

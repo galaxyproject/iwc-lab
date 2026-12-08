@@ -1,0 +1,445 @@
+{
+    "name": "main",
+    "subclass": "Galaxy",
+    "publish": true,
+    "primaryDescriptorPath": "/multiz-roast-split.gxwf.yml",
+    "testParameterFiles": [
+        "/multiz-roast-split.gxwf-tests.yml"
+    ],
+    "authors": [
+        {
+            "name": "Richard Burhans",
+            "orcid": "0009-0006-5949-0958"
+        }
+    ],
+    "definition": {
+        "name": "Pairwise MAF Split and Regroup for Multiz Roast",
+        "a_galaxy_workflow": "true",
+        "format-version": "0.1",
+        "annotation": "This workflow names, splits, and regroups pairwise MAF alignments to generate\na piece:species collection of MAF pieces for piece-wise multiz roast. It\nprefixes target and query rows with species names, splits each pairwise MAF\nat a reference BED cut list with UCSC mafSplit, and transposes the resulting\nspecies:piece collection into piece:species for multiz-roast.\n",
+        "tags": [
+            "comparative-genomics",
+            "whole-genome-alignment",
+            "multiz",
+            "maf",
+            "ucsc-hub"
+        ],
+        "license": "MIT",
+        "release": "0.1",
+        "uuid": "0afcaa15-b60f-4d2e-8a3b-c8f2681d5374",
+        "creator": [
+            {
+                "name": "Richard Burhans",
+                "identifier": "https://orcid.org/0009-0006-5949-0958",
+                "class": "Person"
+            }
+        ],
+        "comments": [],
+        "steps": {
+            "0": {
+                "id": 0,
+                "name": "Pairwise synNet MAFs",
+                "type": "data_collection_input",
+                "label": "Pairwise synNet MAFs",
+                "annotation": "List collection of pairwise synNet or reciprocal-best MAF alignments (unprefixed axtToMaf output), keyed by panel species label.",
+                "tool_state": "{\"name\": \"Pairwise synNet MAFs\", \"collection_type\": \"list\"}",
+                "position": {
+                    "top": 0,
+                    "left": 0
+                },
+                "input_connections": {},
+                "inputs": [
+                    {
+                        "name": "Pairwise synNet MAFs",
+                        "description": ""
+                    }
+                ],
+                "outputs": [],
+                "workflow_outputs": [],
+                "post_job_actions": {}
+            },
+            "1": {
+                "id": 1,
+                "name": "Species name tables",
+                "type": "data_collection_input",
+                "label": "Species name tables",
+                "annotation": "Parallel list collection with the same element identifiers as Pairwise synNet MAFs, each holding one line of `label<TAB>species`.",
+                "tool_state": "{\"name\": \"Species name tables\", \"collection_type\": \"list\"}",
+                "position": {
+                    "top": 120,
+                    "left": 0
+                },
+                "input_connections": {},
+                "inputs": [
+                    {
+                        "name": "Species name tables",
+                        "description": ""
+                    }
+                ],
+                "outputs": [],
+                "workflow_outputs": [],
+                "post_job_actions": {}
+            },
+            "2": {
+                "id": 2,
+                "name": "Sequence rename map",
+                "type": "data_input",
+                "label": "Sequence rename map",
+                "annotation": "Tabular mapping (`genome`, `hub_name`, `original_name`) translating assembly sequence names to UCSC hub-safe sequence names.",
+                "tool_state": "{\"name\": \"Sequence rename map\", \"format\": [\"tabular\"]}",
+                "position": {
+                    "top": 240,
+                    "left": 0
+                },
+                "input_connections": {},
+                "inputs": [
+                    {
+                        "name": "Sequence rename map",
+                        "description": ""
+                    }
+                ],
+                "outputs": [],
+                "workflow_outputs": [],
+                "post_job_actions": {}
+            },
+            "3": {
+                "id": 3,
+                "name": "Reference chromosome sizes",
+                "type": "data_input",
+                "label": "Reference chromosome sizes",
+                "annotation": "Reference genome chrom.sizes (`chrom<TAB>length`).",
+                "tool_state": "{\"name\": \"Reference chromosome sizes\", \"format\": [\"tabular\"]}",
+                "position": {
+                    "top": 360,
+                    "left": 0
+                },
+                "input_connections": {},
+                "inputs": [
+                    {
+                        "name": "Reference chromosome sizes",
+                        "description": ""
+                    }
+                ],
+                "outputs": [],
+                "workflow_outputs": [],
+                "post_job_actions": {}
+            },
+            "4": {
+                "id": 4,
+                "name": "Cut intervals BED",
+                "type": "data_input",
+                "label": "Cut intervals BED",
+                "annotation": "BED cut list (`chrom<TAB>pos<TAB>pos+1`) specifying where mafSplit partitions reference chromosomes into pieces.",
+                "tool_state": "{\"name\": \"Cut intervals BED\", \"format\": [\"bed\"]}",
+                "position": {
+                    "top": 480,
+                    "left": 0
+                },
+                "input_connections": {},
+                "inputs": [
+                    {
+                        "name": "Cut intervals BED",
+                        "description": ""
+                    }
+                ],
+                "outputs": [],
+                "workflow_outputs": [],
+                "post_job_actions": {}
+            },
+            "5": {
+                "id": 5,
+                "name": "Reference species name",
+                "type": "parameter_input",
+                "label": "Reference species name",
+                "annotation": "Reference species name used to prefix row 1 of every MAF block (e.g. cs10).",
+                "tool_state": "{\"name\": \"Reference species name\", \"parameter_type\": \"text\"}",
+                "position": {
+                    "top": 600,
+                    "left": 0
+                },
+                "input_connections": {},
+                "inputs": [
+                    {
+                        "name": "Reference species name",
+                        "description": ""
+                    }
+                ],
+                "outputs": [],
+                "workflow_outputs": [],
+                "post_job_actions": {}
+            },
+            "6": {
+                "id": 6,
+                "name": "toolshed.g2.bx.psu.edu/repos/richard-burhans/maf_name_rows/maf_name_rows/1.0.0+galaxy0",
+                "type": "tool",
+                "label": "name_rows",
+                "annotation": "Prefixes row 1 with <reference>.<seq> and row 2 with <species>.<hub_seq> by row position.",
+                "tool_state": "{\"__page__\": 0, \"mode\": \"forward\"}",
+                "tool_id": "toolshed.g2.bx.psu.edu/repos/richard-burhans/maf_name_rows/maf_name_rows/1.0.0+galaxy0",
+                "tool_version": "1.0.0+galaxy0",
+                "tool_shed_repository": {
+                    "name": "maf_name_rows",
+                    "changeset_revision": "c1ac232cec87",
+                    "owner": "richard-burhans",
+                    "tool_shed": "toolshed.g2.bx.psu.edu"
+                },
+                "position": {
+                    "top": 140,
+                    "left": 320
+                },
+                "input_connections": {
+                    "input": [
+                        {
+                            "id": 0,
+                            "output_name": "output"
+                        }
+                    ],
+                    "species": [
+                        {
+                            "id": 1,
+                            "output_name": "output"
+                        }
+                    ],
+                    "renames": [
+                        {
+                            "id": 2,
+                            "output_name": "output"
+                        }
+                    ],
+                    "sizes": [
+                        {
+                            "id": 3,
+                            "output_name": "output"
+                        }
+                    ],
+                    "reference": [
+                        {
+                            "id": 5,
+                            "output_name": "output"
+                        }
+                    ]
+                },
+                "inputs": [],
+                "outputs": [],
+                "workflow_outputs": [],
+                "post_job_actions": {}
+            },
+            "7": {
+                "id": 7,
+                "name": "toolshed.g2.bx.psu.edu/repos/richard-burhans/ucsc_mafsplit_bed/ucsc_mafsplit_bed/482+galaxy0",
+                "type": "tool",
+                "label": "split",
+                "annotation": "Runs UCSC mafSplit at the cut list; sequences without cuts are bundled into small.00.",
+                "tool_state": "{\"__page__\": 0}",
+                "tool_id": "toolshed.g2.bx.psu.edu/repos/richard-burhans/ucsc_mafsplit_bed/ucsc_mafsplit_bed/482+galaxy0",
+                "tool_version": "482+galaxy0",
+                "tool_shed_repository": {
+                    "name": "ucsc_mafsplit_bed",
+                    "changeset_revision": "8df66ed11361",
+                    "owner": "richard-burhans",
+                    "tool_shed": "toolshed.g2.bx.psu.edu"
+                },
+                "position": {
+                    "top": 140,
+                    "left": 640
+                },
+                "input_connections": {
+                    "input": [
+                        {
+                            "id": 6,
+                            "output_name": "output"
+                        }
+                    ],
+                    "splits": [
+                        {
+                            "id": 4,
+                            "output_name": "output"
+                        }
+                    ]
+                },
+                "inputs": [],
+                "outputs": [],
+                "workflow_outputs": [],
+                "post_job_actions": {}
+            },
+            "8": {
+                "id": 8,
+                "name": "__APPLY_RULES__",
+                "type": "tool",
+                "label": "by_piece",
+                "annotation": "Applies Galaxy collection rules to swap outer and inner list identifiers from species:piece to piece:species.",
+                "tool_state": "{\"__page__\": 0, \"rules\": {\"rules\": [{\"type\": \"add_column_metadata\", \"value\": \"identifier0\"}, {\"type\": \"add_column_metadata\", \"value\": \"identifier1\"}], \"mapping\": [{\"type\": \"list_identifiers\", \"columns\": [1, 0]}]}}",
+                "tool_id": "__APPLY_RULES__",
+                "tool_version": "1.1.0",
+                "position": {
+                    "top": 140,
+                    "left": 960
+                },
+                "input_connections": {
+                    "input": [
+                        {
+                            "id": 7,
+                            "output_name": "pieces"
+                        }
+                    ]
+                },
+                "inputs": [],
+                "outputs": [],
+                "workflow_outputs": [
+                    {
+                        "label": "Regrouped MAF pieces",
+                        "output_name": "output"
+                    }
+                ],
+                "post_job_actions": {}
+            }
+        }
+    },
+    "workflow_job_input": {
+        "Pairwise synNet MAFs": {
+            "class": "Collection",
+            "collection_type": "list",
+            "elements": [
+                {
+                    "class": "File",
+                    "identifier": "todo_element_name",
+                    "path": "todo_test_data_path.ext"
+                }
+            ]
+        },
+        "Species name tables": {
+            "class": "Collection",
+            "collection_type": "list",
+            "elements": [
+                {
+                    "class": "File",
+                    "identifier": "todo_element_name",
+                    "path": "todo_test_data_path.ext"
+                }
+            ]
+        },
+        "Sequence rename map": {
+            "class": "File",
+            "path": "todo_test_data_path.ext"
+        },
+        "Reference chromosome sizes": {
+            "class": "File",
+            "path": "todo_test_data_path.ext"
+        },
+        "Cut intervals BED": {
+            "class": "File",
+            "path": "todo_test_data_path.ext"
+        },
+        "Reference species name": "todo_param_value"
+    },
+    "readme": "# Pairwise MAF Split and Regroup for Multiz Roast\n\nThis workflow is Part 1 of the three-stage multiple alignment and UCSC `bigMaf` hub track pipeline (`multiz-roast-split` \u2192 [`multiz-roast`](../multiz-roast/) \u2192 [`multiz-roast-track`](../multiz-roast-track/)).\n\nFor each species' pairwise MAF alignment, it prefixes target and query rows with species names (`maf_name_rows`), splits the MAF along a reference BED cut list (`ucsc_mafsplit_bed`), and transposes the resulting `species:piece` collection into `piece:species` via Galaxy's native `__APPLY_RULES__` tool so [`multiz-roast`](../multiz-roast/) can process each genomic piece independently.\n\n## Inputs\n\n- **Pairwise synNet MAFs** (`list` collection of `maf`): Unprefixed pairwise MAF alignments (`axtToMaf` output), keyed by panel label.\n- **Species name tables** (`list` collection of `tabular`): Parallel list collection (matching element identifiers) where each dataset contains one `label<TAB>species` row.\n- **Sequence rename map** (`tabular`): Three-column TSV (`genome`, `hub_name`, `original_name`) mapping raw assembly sequence names to UCSC hub-safe names.\n- **Reference chromosome sizes** (`tabular`): Reference `chrom.sizes` (`chrom<TAB>length`).\n- **Cut intervals BED** (`bed`): One `chrom<TAB>pos<TAB>pos+1` cut per line defining reference chromosome piece boundaries.\n- **Reference species name** (`string`): Reference species prefix for row 1 of every MAF block.\n\n## Outputs\n\n- **Regrouped MAF pieces** (`list:list` collection of `maf`, `piece:species`): Durable partitioned pairwise MAFs ready for [`multiz-roast`](../multiz-roast/).\n\nEach outer element is a genomic piece named by UCSC `mafSplit` (for example `NC_044376.1.00`); reference sequences without a cut are bundled into the `small.00` piece. Each inner element is one pairwise alignment, keyed by the element identifier of the input MAF.\n\n## Fixed settings\n\n- The MAF row-naming step runs in `forward` mode: row 1 of each block is prefixed with `<reference>.<sequence>` and row 2 with `<species>.<hub sequence>`, by row position.\n- The `species:piece` to `piece:species` transposition uses Galaxy's built-in Apply rules tool and cannot be configured.\n\n## Input requirements\n\n- **Pairwise synNet MAFs** and **Species name tables** must carry the same element identifiers, because the row-naming step maps over both collections in parallel.\n\n## Test data\n\nThe test takes two small pairwise MAFs (`FL02` and `79X` against the `cs10` reference), names their rows, splits them at a single cut on `NC_044376.1`, and checks that the `NC_044376.1.00` piece contains correctly prefixed `cs10` and `FL02` rows.\n",
+    "changelog": "# Changelog\n\n## [0.1] - 2026-11-23\n\nInitial release of the pairwise MAF naming, BED-cut splitting, and `piece:species` regrouping workflow.\n",
+    "diagrams": "# Workflow diagrams\n\n## Pairwise MAF Split and Regroup for Multiz Roast\n\n```mermaid\ngraph LR\n0[\"\u2139\ufe0f Pairwise synNet MAFs\"]@{ shape: docs }\n1[\"\u2139\ufe0f Species name tables\"]@{ shape: docs }\n2[\"\u2139\ufe0f Sequence rename map\"]@{ shape: doc }\n3[\"\u2139\ufe0f Reference chromosome sizes\"]@{ shape: doc }\n4[\"\u2139\ufe0f Cut intervals BED\"]@{ shape: doc }\n5[\"\u2139\ufe0f Reference species name\"]@{ shape: lean-l }\n6[\"name_rows\"]@{ shape: process }\n0 --> 6\n1 --> 6\n2 --> 6\n3 --> 6\n5 --> 6\n7[\"split\"]@{ shape: process }\n6 --> 7\n4 --> 7\n8[\"by_piece\"]@{ shape: process }\n7 --> 8\n```\n",
+    "diagram_svg": null,
+    "updated": "2026-11-23T00:00:00",
+    "trsID": "#workflow/github.com/iwc-lab-workflows/multiz-roast-split/main",
+    "iwcID": "multiz-roast-split-main",
+    "workflowFile": "multiz-roast-split-main.gxwf.yml",
+    "testFile": "multiz-roast-split-main.gxwf-tests.yml",
+    "repoPath": "./workflows/comparative-genomics/multiz-roast-split",
+    "dockstore_id": 39767,
+    "categories": [
+        "Data formatting",
+        "Comparative genomics",
+        "Genome annotation",
+        "Phylogenetics",
+        "Phylogenomics",
+        "MAF",
+        "Sequence alignment",
+        "MAF",
+        "Sequence alignment",
+        "Sequence set (nucleic acid)"
+    ],
+    "collections": [
+        "Comparative Genomics"
+    ],
+    "doi": "10.5281/zenodo.24949632",
+    "tests": [
+        {
+            "doc": "Name rows for two pairwise MAFs (FL02 and 79X against cs10), split on NC_044376.1, and regroup into piece:species.",
+            "job": {
+                "Pairwise synNet MAFs": {
+                    "class": "Collection",
+                    "collection_type": "list",
+                    "elements": [
+                        {
+                            "class": "File",
+                            "identifier": "FL02",
+                            "filetype": "maf",
+                            "location": "https://raw.githubusercontent.com/galaxyproject/iwc-lab/main/workflows/comparative-genomics/multiz-roast-split/test-data/FL02.pair.maf"
+                        },
+                        {
+                            "class": "File",
+                            "identifier": "79X",
+                            "filetype": "maf",
+                            "location": "https://raw.githubusercontent.com/galaxyproject/iwc-lab/main/workflows/comparative-genomics/multiz-roast-split/test-data/79X.pair.maf"
+                        }
+                    ]
+                },
+                "Species name tables": {
+                    "class": "Collection",
+                    "collection_type": "list",
+                    "elements": [
+                        {
+                            "class": "File",
+                            "identifier": "FL02",
+                            "filetype": "tabular",
+                            "location": "https://raw.githubusercontent.com/galaxyproject/iwc-lab/main/workflows/comparative-genomics/multiz-roast-split/test-data/FL02.species.txt"
+                        },
+                        {
+                            "class": "File",
+                            "identifier": "79X",
+                            "filetype": "tabular",
+                            "location": "https://raw.githubusercontent.com/galaxyproject/iwc-lab/main/workflows/comparative-genomics/multiz-roast-split/test-data/79X.species.txt"
+                        }
+                    ]
+                },
+                "Sequence rename map": {
+                    "class": "File",
+                    "filetype": "tabular",
+                    "location": "https://raw.githubusercontent.com/galaxyproject/iwc-lab/main/workflows/comparative-genomics/multiz-roast-split/test-data/hub_sequence_renames.tsv"
+                },
+                "Reference chromosome sizes": {
+                    "class": "File",
+                    "filetype": "tabular",
+                    "location": "https://raw.githubusercontent.com/galaxyproject/iwc-lab/main/workflows/comparative-genomics/multiz-roast-split/test-data/cs10.chrom.sizes"
+                },
+                "Cut intervals BED": {
+                    "class": "File",
+                    "filetype": "bed",
+                    "location": "https://raw.githubusercontent.com/galaxyproject/iwc-lab/main/workflows/comparative-genomics/multiz-roast-split/test-data/cs10_cuts.bed"
+                },
+                "Reference species name": "cs10"
+            },
+            "outputs": {
+                "Regrouped MAF pieces": {
+                    "class": "Collection",
+                    "element_tests": {
+                        "NC_044376.1.00": {
+                            "class": "Collection",
+                            "element_tests": {
+                                "FL02": {
+                                    "asserts": [
+                                        {
+                                            "that": "has_text",
+                                            "text": "s cs10.NC_044376.1"
+                                        },
+                                        {
+                                            "that": "has_text",
+                                            "text": "s FL02_coge60295.lcl_fl02_chr_009"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    ]
+}

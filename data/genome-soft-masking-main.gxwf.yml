@@ -1,0 +1,591 @@
+class: GalaxyWorkflow
+label: Four-Masker Genome Soft-Masking and Repeat Track Generation
+doc: 'This workflow runs four complementary repeat and low-complexity maskers
+
+  (DustMasker, WindowMasker, tantan, and FasTAN) on a collection of genome
+
+  assemblies to generate uniformly soft-masked FASTAs, content-annotated BED6
+
+  repeat tracks for UCSC assembly hubs, samtools FASTA indexes, chromosome
+
+  sizes, and a per-assembly masking coverage table with a MultiQC report.
+
+  Pre-existing masking is removed by uppercasing first, and the union of all
+
+  four interval sets is soft-masked with bedtools maskfasta.
+
+  '
+inputs:
+- position:
+    top: 260
+    left: 0
+  id: Genome assemblies
+  doc: List collection of genome assembly FASTA files. Element identifiers label each
+    assembly across all masked FASTAs, BED6 tracks, indexes, and the masking coverage
+    table.
+  type: collection
+  collection_type: list
+outputs:
+- id: Soft-masked assemblies
+  doc: List collection of soft-masked genome FASTAs carrying the union of DustMasker,
+    WindowMasker, tantan, and FasTAN intervals.
+  outputSource: maskfasta/output
+- id: FASTA indexes
+  doc: Per-assembly samtools .fai indexes for the soft-masked FASTAs.
+  outputSource: faidx/output
+- id: Chromosome sizes
+  doc: Per-assembly chrom.sizes tables (chrom<TAB>length) derived from the FASTA indexes.
+  outputSource: sizes_cut/out_file1
+- id: DustMasker BED6 tracks
+  doc: Content-annotated BED6 low-complexity intervals from NCBI DustMasker (for UCSC
+    hub tracks).
+  outputSource: classify_dust/output
+- id: WindowMasker BED6 tracks
+  doc: Content-annotated BED6 repeat intervals from NCBI WindowMasker (for UCSC hub
+    tracks).
+  outputSource: classify_window/output
+- id: Tantan BED6 tracks
+  doc: Content-annotated BED6 simple-repeat intervals from tantan (for UCSC hub tracks).
+  outputSource: classify_tantan/output
+- id: FasTAN BED6 tracks
+  doc: Tandem-repeat array BED6 intervals from FasTAN (for UCSC hub tracks).
+  outputSource: fastan/output
+- id: Masking coverage table
+  doc: Sample-by-masker tabular summary of percent genome masked (dustmasker, windowmasker,
+    tantan, fastan, union).
+  outputSource: coverage_table/output
+- id: Masking MultiQC report
+  doc: MultiQC HTML report rendering per-assembly masking proportions.
+  outputSource: masking_multiqc/html_report
+steps:
+- id: uppercase
+  label: uppercase
+  doc: Strip any pre-existing soft-masking so every assembly receives a uniform de
+    novo mask.
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/richard-burhans/fasta_uppercase/fasta_uppercase/1.0.0+galaxy0
+  tool_version: 1.0.0+galaxy0
+  tool_shed_repository:
+    name: fasta_uppercase
+    changeset_revision: b974b39176a4
+    owner: richard-burhans
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 260
+    left: 240
+  in:
+  - source: Genome assemblies
+    id: input
+  out: []
+- id: dustmasker
+  label: dustmasker
+  doc: Identify symmetric-DUST low-complexity intervals in BED format.
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/richard-burhans/dustmasker/dustmasker/2.17.0+galaxy1
+  tool_version: 2.17.0+galaxy1
+  tool_shed_repository:
+    name: dustmasker
+    changeset_revision: 988d69d64981
+    owner: richard-burhans
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 0
+    left: 500
+  state:
+    output_format: bed
+  in:
+  - source: uppercase/output
+    id: input
+  out: []
+- id: classify_dust
+  label: classify_dust
+  doc: Classify DustMasker intervals by repeat unit and purity into BED6.
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/richard-burhans/lc_classify/lc_classify/1.0.0+galaxy1
+  tool_version: 1.0.0+galaxy1
+  tool_shed_repository:
+    name: lc_classify
+    changeset_revision: 61a8b8fce6ad
+    owner: richard-burhans
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 0
+    left: 780
+  in:
+  - source: uppercase/output
+    id: input_fasta
+  - source: dustmasker/output
+    id: intervals
+  out: []
+- id: windowmasker_mkcounts
+  label: windowmasker_mkcounts
+  doc: Build WindowMasker k-mer unit frequency counts for each assembly.
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/richard-burhans/windowmasker/windowmasker_mkcounts/2.17.0+galaxy1
+  tool_version: 2.17.0+galaxy1
+  tool_shed_repository:
+    name: windowmasker
+    changeset_revision: 2912e4598556
+    owner: richard-burhans
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 180
+    left: 500
+  in:
+  - source: uppercase/output
+    id: fasta_input
+  out: []
+- id: windowmasker_ustat
+  label: windowmasker_ustat
+  doc: Call WindowMasker genome-frequency repeat intervals in BED format (DUST disabled
+    to avoid duplicating DustMasker).
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/richard-burhans/windowmasker/windowmasker_ustat/2.17.0+galaxy1
+  tool_version: 2.17.0+galaxy1
+  tool_shed_repository:
+    name: windowmasker
+    changeset_revision: 2912e4598556
+    owner: richard-burhans
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 180
+    left: 780
+  state:
+    use_dust:
+      use_dust_selector: 'no'
+    output_format: interval
+  in:
+  - source: uppercase/output
+    id: fasta_input
+  - source: windowmasker_mkcounts/mkcount_output
+    id: mkcount_input
+  out: []
+- id: classify_window
+  label: classify_window
+  doc: Classify WindowMasker intervals by repeat unit and purity into BED6.
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/richard-burhans/lc_classify/lc_classify/1.0.0+galaxy1
+  tool_version: 1.0.0+galaxy1
+  tool_shed_repository:
+    name: lc_classify
+    changeset_revision: 61a8b8fce6ad
+    owner: richard-burhans
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 180
+    left: 1060
+  in:
+  - source: uppercase/output
+    id: input_fasta
+  - source: windowmasker_ustat/mask_output
+    id: intervals
+  out: []
+- id: tantan
+  label: tantan
+  doc: Identify simple repeats with tantan in BED format.
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/richard-burhans/tantan/tantan/51+galaxy1
+  tool_version: 51+galaxy1
+  tool_shed_repository:
+    name: tantan
+    changeset_revision: 95bd79750b25
+    owner: richard-burhans
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 380
+    left: 500
+  state:
+    output_type:
+      f: '3'
+  in:
+  - source: uppercase/output
+    id: input
+  out: []
+- id: classify_tantan
+  label: classify_tantan
+  doc: Classify tantan intervals by repeat unit and purity into BED6.
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/richard-burhans/lc_classify/lc_classify/1.0.0+galaxy1
+  tool_version: 1.0.0+galaxy1
+  tool_shed_repository:
+    name: lc_classify
+    changeset_revision: 61a8b8fce6ad
+    owner: richard-burhans
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 380
+    left: 780
+  in:
+  - source: uppercase/output
+    id: input_fasta
+  - source: tantan/output
+    id: intervals
+  out: []
+- id: fastan
+  label: fastan
+  doc: Identify tandem-repeat arrays as content-annotated BED6 with FasTAN.
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/richard-burhans/fastan/fastan/0.8+galaxy2
+  tool_version: 0.8+galaxy2
+  tool_shed_repository:
+    name: fastan
+    changeset_revision: 6bf4b63a68ce
+    owner: richard-burhans
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 560
+    left: 500
+  in:
+  - source: uppercase/output
+    id: input
+  out: []
+- id: union_cat
+  label: union_cat
+  doc: Concatenate all four per-assembly BED6 interval sets prior to sorting and merging.
+  type: tool
+  tool_id: cat1
+  tool_version: 1.0.0
+  position:
+    top: 260
+    left: 1340
+  state:
+    queries:
+    - input2:
+        __class__: ConnectedValue
+    - input2:
+        __class__: ConnectedValue
+    - input2:
+        __class__: ConnectedValue
+  in:
+  - source: classify_dust/output
+    id: input1
+  - source: classify_window/output
+    id: queries_0|input2
+  - source: classify_tantan/output
+    id: queries_1|input2
+  - source: fastan/output
+    id: queries_2|input2
+  out: []
+- id: sort_bed
+  label: sort_bed
+  doc: Sort concatenated masking intervals by chromosome and start coordinate.
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/iuc/bedtools/bedtools_sortbed/2.31.1+galaxy1
+  tool_version: 2.31.1+galaxy1
+  tool_shed_repository:
+    name: bedtools
+    changeset_revision: d57471728f7b
+    owner: iuc
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 260
+    left: 1600
+  in:
+  - source: union_cat/out_file1
+    id: input
+  out: []
+- id: merge_bed
+  label: merge_bed
+  doc: Merge overlapping repeat intervals across all four maskers into a single union
+    BED.
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/iuc/bedtools/bedtools_mergebed/2.31.1+galaxy2
+  tool_version: 2.31.1+galaxy2
+  tool_shed_repository:
+    name: bedtools
+    changeset_revision: d57471728f7b
+    owner: iuc
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 260
+    left: 1860
+  in:
+  - source: sort_bed/output
+    id: input
+  out: []
+- id: maskfasta
+  label: maskfasta
+  doc: Soft-mask the uppercased assembly at the merged union repeat intervals.
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/iuc/bedtools/bedtools_maskfastabed/2.31.1
+  tool_version: 2.31.1
+  tool_shed_repository:
+    name: bedtools
+    changeset_revision: d57471728f7b
+    owner: iuc
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 260
+    left: 2120
+  state:
+    soft: true
+  in:
+  - source: uppercase/output
+    id: fasta
+  - source: merge_bed/output
+    id: input
+  out: []
+- id: faidx
+  label: faidx
+  doc: Build a samtools .fai index for each soft-masked assembly.
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/iuc/samtools_faidx/samtools_faidx/1.22+galaxy1
+  tool_version: 1.22+galaxy1
+  tool_shed_repository:
+    name: samtools_faidx
+    changeset_revision: 78d6d62d4ce4
+    owner: iuc
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 260
+    left: 2380
+  in:
+  - source: maskfasta/output
+    id: input
+  out: []
+- id: sizes_cut
+  label: sizes_cut
+  doc: Extract chrom<TAB>length sizes from each .fai index for bedtools genomecov
+    and downstream alignment.
+  type: tool
+  tool_id: Cut1
+  tool_version: 1.0.2
+  position:
+    top: 260
+    left: 2640
+  state:
+    columnList: c1,c2
+    delimiter: T
+  in:
+  - source: faidx/output
+    id: input
+  out: []
+- id: gcov_dust
+  label: gcov_dust
+  doc: Compute DustMasker genome coverage histogram (max depth 1).
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/iuc/bedtools/bedtools_genomecoveragebed/2.31.1+galaxy0
+  tool_version: 2.31.1+galaxy0
+  tool_shed_repository:
+    name: bedtools
+    changeset_revision: d57471728f7b
+    owner: iuc
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 0
+    left: 2920
+  state:
+    input_type:
+      input_type_select: bed
+      genome_file_opts:
+        genome_file_opts_selector: hist
+    report:
+      report_select: hist
+      max: 1
+  in:
+  - source: classify_dust/output
+    id: input_type|input
+  - source: sizes_cut/out_file1
+    id: input_type|genome_file_opts|genome
+  out: []
+- id: gcov_window
+  label: gcov_window
+  doc: Compute WindowMasker genome coverage histogram (max depth 1).
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/iuc/bedtools/bedtools_genomecoveragebed/2.31.1+galaxy0
+  tool_version: 2.31.1+galaxy0
+  tool_shed_repository:
+    name: bedtools
+    changeset_revision: d57471728f7b
+    owner: iuc
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 150
+    left: 2920
+  state:
+    input_type:
+      input_type_select: bed
+      genome_file_opts:
+        genome_file_opts_selector: hist
+    report:
+      report_select: hist
+      max: 1
+  in:
+  - source: classify_window/output
+    id: input_type|input
+  - source: sizes_cut/out_file1
+    id: input_type|genome_file_opts|genome
+  out: []
+- id: gcov_tantan
+  label: gcov_tantan
+  doc: Compute tantan genome coverage histogram (max depth 1).
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/iuc/bedtools/bedtools_genomecoveragebed/2.31.1+galaxy0
+  tool_version: 2.31.1+galaxy0
+  tool_shed_repository:
+    name: bedtools
+    changeset_revision: d57471728f7b
+    owner: iuc
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 300
+    left: 2920
+  state:
+    input_type:
+      input_type_select: bed
+      genome_file_opts:
+        genome_file_opts_selector: hist
+    report:
+      report_select: hist
+      max: 1
+  in:
+  - source: classify_tantan/output
+    id: input_type|input
+  - source: sizes_cut/out_file1
+    id: input_type|genome_file_opts|genome
+  out: []
+- id: gcov_fastan
+  label: gcov_fastan
+  doc: Compute FasTAN genome coverage histogram (max depth 1).
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/iuc/bedtools/bedtools_genomecoveragebed/2.31.1+galaxy0
+  tool_version: 2.31.1+galaxy0
+  tool_shed_repository:
+    name: bedtools
+    changeset_revision: d57471728f7b
+    owner: iuc
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 450
+    left: 2920
+  state:
+    input_type:
+      input_type_select: bed
+      genome_file_opts:
+        genome_file_opts_selector: hist
+    report:
+      report_select: hist
+      max: 1
+  in:
+  - source: fastan/output
+    id: input_type|input
+  - source: sizes_cut/out_file1
+    id: input_type|genome_file_opts|genome
+  out: []
+- id: gcov_union
+  label: gcov_union
+  doc: Compute merged union genome coverage histogram (max depth 1).
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/iuc/bedtools/bedtools_genomecoveragebed/2.31.1+galaxy0
+  tool_version: 2.31.1+galaxy0
+  tool_shed_repository:
+    name: bedtools
+    changeset_revision: d57471728f7b
+    owner: iuc
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 600
+    left: 2920
+  state:
+    input_type:
+      input_type_select: bed
+      genome_file_opts:
+        genome_file_opts_selector: hist
+    report:
+      report_select: hist
+      max: 1
+  in:
+  - source: merge_bed/output
+    id: input_type|input
+  - source: sizes_cut/out_file1
+    id: input_type|genome_file_opts|genome
+  out: []
+- id: coverage_table
+  label: coverage_table
+  doc: Pivot the five per-assembly genomecov histogram collections into a Sample x
+    Masker percent-masked table.
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/richard-burhans/genomecov_coverage_table/genomecov_coverage_table/1.0.0+galaxy0
+  tool_version: 1.0.0+galaxy0
+  tool_shed_repository:
+    name: genomecov_coverage_table
+    changeset_revision: 4cfbf87491e1
+    owner: richard-burhans
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 300
+    left: 3220
+  state:
+    columns:
+    - label: dustmasker
+      histograms:
+        __class__: ConnectedValue
+    - label: windowmasker
+      histograms:
+        __class__: ConnectedValue
+    - label: tantan
+      histograms:
+        __class__: ConnectedValue
+    - label: fastan
+      histograms:
+        __class__: ConnectedValue
+    - label: union
+      histograms:
+        __class__: ConnectedValue
+    min_depth: 1
+    decimals: 2
+  in:
+  - source: gcov_dust/output
+    id: columns_0|histograms
+  - source: gcov_window/output
+    id: columns_1|histograms
+  - source: gcov_tantan/output
+    id: columns_2|histograms
+  - source: gcov_fastan/output
+    id: columns_3|histograms
+  - source: gcov_union/output
+    id: columns_4|histograms
+  out: []
+- id: masking_multiqc
+  label: masking_multiqc
+  doc: Render the masking coverage table as a MultiQC custom-content report.
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/iuc/multiqc/multiqc/1.35+galaxy6
+  tool_version: 1.35+galaxy6
+  tool_shed_repository:
+    name: multiqc
+    changeset_revision: ca7fced90f71
+    owner: iuc
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 300
+    left: 3520
+  state:
+    results:
+    - software_cond:
+        software: custom_content
+        plot_type: table
+        section_name: Soft-masking proportions
+        title: Per-assembly percent genome masked
+        description: Percent of each genome soft-masked by dustmasker, windowmasker,
+          tantan, fastan, and their union.
+  in:
+  - source: coverage_table/output
+    id: results_0|software_cond|input
+  out: []
+comments: []
+tags:
+- comparative-genomics
+- repeat-masking
+- soft-masking
+- whole-genome-alignment
+- ucsc-hub
+creator:
+- name: Richard Burhans
+  identifier: https://orcid.org/0009-0006-5949-0958
+  class: Person
+- name: Anton Nekrutenko
+  identifier: https://orcid.org/0000-0002-5987-8032
+  class: Person
+license: MIT
+release: '0.1'

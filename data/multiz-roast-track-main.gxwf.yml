@@ -1,0 +1,217 @@
+class: GalaxyWorkflow
+label: Multiz Roast Pieces to UCSC bigMaf Track
+doc: 'This workflow performs per-sequence assembly of piece-wise multiz roast MAF
+
+  outputs to generate per-sequence multiple alignments and a single UCSC bigMaf
+
+  BigBed track for an assembly hub. It regroups the pieces by reference
+
+  sequence, concatenates each sequence''s pieces in coordinate order, restores
+
+  hub-display species names from roast-safe aliases, converts each sequence MAF
+
+  to bigMaf text, and compiles the whole-genome bigMaf track.
+
+  '
+inputs:
+- position:
+    top: 0
+    left: 0
+  id: Roasted alignment pieces
+  doc: List collection of piece-wise multiple-alignment MAFs from multiz-roast, with
+    element identifiers named `<sequence>.<NN>` (e.g. `chr21.00`, `chr21.01`).
+  type: collection
+  collection_type: list
+- position:
+    top: 120
+    left: 0
+  id: Reference species name
+  doc: Reference species name prefixing the reference MAF rows (e.g. hg38).
+  type: string
+- position:
+    top: 240
+    left: 0
+  id: Species alias rename map
+  doc: Two-column TSV with header (`from<TAB>to`) mapping roast-safe species aliases
+    back to UCSC hub species names.
+  format:
+  - tabular
+  type: data
+- position:
+    top: 360
+    left: 0
+  id: Reference chromosome sizes
+  doc: Reference genome chrom.sizes (`chrom<TAB>length`).
+  format:
+  - tabular
+  type: data
+- position:
+    top: 480
+    left: 0
+  id: bigMaf autoSql schema
+  doc: UCSC kent `bigMaf.as` autoSql schema file required by `bedToBigBed -type=bed3+1`.
+  format:
+  - txt
+  type: data
+outputs:
+- id: Per-sequence multiple alignments
+  doc: List collection of coordinate-ordered multiple-alignment MAFs, one per reference
+    sequence, with hub species names restored.
+  outputSource: rename_back/output
+- id: UCSC bigMaf track
+  doc: Whole-genome UCSC bigMaf BigBed track (`bed3+1`) ready for an assembly hub.
+  outputSource: bigmaf/output
+steps:
+- id: by_sequence
+  label: by_sequence
+  doc: Regroups flat `<sequence>.<NN>` piece collection into nested `sequence:piece`
+    collection.
+  type: tool
+  tool_id: __APPLY_RULES__
+  tool_version: 1.1.0
+  position:
+    top: 0
+    left: 280
+  state:
+    rules:
+      rules:
+      - type: add_column_metadata
+        value: identifier0
+      - type: add_column_regex
+        target_column: 0
+        expression: ^(.*)\.([0-9]+)$
+        group_count: 2
+      mapping:
+      - type: list_identifiers
+        columns:
+        - 1
+        - 2
+  in:
+  - source: Roasted alignment pieces
+    id: input
+  out: []
+- id: concat
+  label: concat
+  doc: Concatenates all pieces of each reference sequence in coordinate order.
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/richard-burhans/maf_concat/maf_concat/1.1.0+galaxy0
+  tool_version: 1.1.0+galaxy0
+  tool_shed_repository:
+    name: maf_concat
+    changeset_revision: 8abb3f46e5bc
+    owner: richard-burhans
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 0
+    left: 560
+  in:
+  - source: by_sequence/output
+    id: pieces
+  - source: Reference species name
+    id: reference
+  out: []
+- id: rename_back
+  label: rename_back
+  doc: Restores hub species names from roast-safe aliases (species mode).
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/richard-burhans/maf_name_rows/maf_name_rows/1.0.0+galaxy0
+  tool_version: 1.0.0+galaxy0
+  tool_shed_repository:
+    name: maf_name_rows
+    changeset_revision: c1ac232cec87
+    owner: richard-burhans
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 100
+    left: 840
+  state:
+    mode: species
+  in:
+  - source: concat/output
+    id: input
+  - source: Species alias rename map
+    id: renames
+  - source: Species alias rename map
+    id: species
+  - source: Reference chromosome sizes
+    id: sizes
+  - source: Reference species name
+    id: reference
+  out: []
+- id: tobigmaf
+  label: tobigmaf
+  doc: Converts each per-sequence MAF into UCSC bigMaf text via `mafToBigMaf`.
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/richard-burhans/ucsc_maftobigmaf/ucsc_maftobigmaf/482+galaxy0
+  tool_version: 482+galaxy0
+  tool_shed_repository:
+    name: ucsc_maftobigmaf
+    changeset_revision: 7f93537ece4b
+    owner: richard-burhans
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 100
+    left: 1120
+  in:
+  - source: rename_back/output
+    id: input
+  - source: Reference species name
+    id: reference
+  out: []
+- id: bigmaf_text
+  label: bigmaf_text
+  doc: Concatenates per-sequence bigMaf text datasets into one file keeping each sequence
+    contiguous.
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/mvdbeek/concatenate_multiple_datasets/cat_multiple/0.2
+  tool_version: '0.2'
+  tool_shed_repository:
+    name: concatenate_multiple_datasets
+    changeset_revision: 201c568972c3
+    owner: mvdbeek
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 100
+    left: 1400
+  in:
+  - source: tobigmaf/output
+    id: input
+  out: []
+- id: bigmaf
+  label: bigmaf
+  doc: Compiles bigMaf text into a UCSC BigBed (`bed3+1`) track with `bedToBigBed`.
+  type: tool
+  tool_id: toolshed.g2.bx.psu.edu/repos/richard-burhans/ucsc_bedtobigbed/ucsc_bedtobigbed/482+galaxy1
+  tool_version: 482+galaxy1
+  tool_shed_repository:
+    name: ucsc_bedtobigbed
+    changeset_revision: f9cea62e1764
+    owner: richard-burhans
+    tool_shed: toolshed.g2.bx.psu.edu
+  position:
+    top: 200
+    left: 1680
+  state:
+    type: bed3+1
+    tab: true
+  in:
+  - source: bigmaf_text/out_file1
+    id: bed
+  - source: Reference chromosome sizes
+    id: chrom_sizes
+  - source: bigMaf autoSql schema
+    id: as_file
+  out: []
+comments: []
+tags:
+- comparative-genomics
+- whole-genome-alignment
+- multiz
+- bigmaf
+- ucsc-hub
+creator:
+- name: Richard Burhans
+  identifier: https://orcid.org/0009-0006-5949-0958
+  class: Person
+license: MIT
+release: '0.1'

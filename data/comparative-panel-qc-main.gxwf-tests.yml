@@ -1,0 +1,47 @@
+- doc: Profile two small genomic sequence slices and a tiny proteome with sourmash
+    (Jaccard + max-containment), BUSCO, samtools faidx, chrom.sizes, and element identifiers.
+  job:
+    Annotated proteomes:
+      class: Collection
+      collection_type: list
+      elements:
+      - class: File
+        filetype: fasta
+        identifier: sampleA
+        location: https://raw.githubusercontent.com/galaxyproject/iwc-lab/main/workflows/comparative-genomics/comparative-panel-qc/test-data/tiny_proteome.faa
+    BUSCO database: v5
+    BUSCO lineage: eukaryota_odb10
+    Genome assemblies:
+      class: Collection
+      collection_type: list
+      elements:
+      - class: File
+        filetype: fasta
+        identifier: sampleA
+        location: https://raw.githubusercontent.com/galaxyproject/iwc-lab/main/workflows/comparative-genomics/comparative-panel-qc/test-data/cs10_A.fa
+      - class: File
+        filetype: fasta
+        identifier: sampleB
+        location: https://raw.githubusercontent.com/galaxyproject/iwc-lab/main/workflows/comparative-genomics/comparative-panel-qc/test-data/cs10_B.fa
+  outputs:
+    Chromosome sizes:
+      class: Collection
+      element_tests:
+        sampleA:
+          asserts:
+          - n: 2
+            that: has_n_columns
+    Jaccard similarity matrix CSV:
+      asserts:
+      - n: 3
+        that: has_n_lines
+    Max-containment similarity matrix CSV:
+      asserts:
+      - n: 3
+        that: has_n_lines
+    Panel member identifiers:
+      asserts:
+      - line: sampleA
+        that: has_line
+      - line: sampleB
+        that: has_line

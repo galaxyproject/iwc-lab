@@ -1,0 +1,581 @@
+{
+    "name": "main",
+    "subclass": "Galaxy",
+    "publish": true,
+    "primaryDescriptorPath": "/comparative-panel-qc.gxwf.yml",
+    "testParameterFiles": [
+        "/comparative-panel-qc.gxwf-tests.yml"
+    ],
+    "authors": [
+        {
+            "name": "Richard Burhans",
+            "orcid": "0009-0006-5949-0958"
+        },
+        {
+            "name": "Anton Nekrutenko",
+            "orcid": "0000-0002-5987-8032"
+        }
+    ],
+    "definition": {
+        "name": "Comparative Panel Inventory and Completeness QC",
+        "a_galaxy_workflow": "true",
+        "format-version": "0.1",
+        "annotation": "This workflow performs pre-alignment profiling of a multi-genome comparative\npanel to generate sourmash Jaccard and size-robust max-containment similarity\nmatrices across all genome assemblies, BUSCO and MultiQC reports of proteome\nannotation completeness, samtools faidx indexes, per-assembly chrom.sizes\ntables, and an ordered list of panel member identifiers.\n",
+        "tags": [
+            "comparative-genomics",
+            "quality-control",
+            "sourmash",
+            "busco",
+            "whole-genome-alignment"
+        ],
+        "license": "MIT",
+        "release": "0.1",
+        "uuid": "8d3bf633-1a4e-4224-9186-b0905e0afbdb",
+        "creator": [
+            {
+                "name": "Richard Burhans",
+                "identifier": "https://orcid.org/0009-0006-5949-0958",
+                "class": "Person"
+            },
+            {
+                "name": "Anton Nekrutenko",
+                "identifier": "https://orcid.org/0000-0002-5987-8032",
+                "class": "Person"
+            }
+        ],
+        "comments": [],
+        "steps": {
+            "0": {
+                "id": 0,
+                "name": "Genome assemblies",
+                "type": "data_collection_input",
+                "label": "Genome assemblies",
+                "annotation": "List collection of genome assembly FASTA files. Element identifiers define panel member names across all downstream similarity matrices, indexes, and chromosome sizes.",
+                "tool_state": "{\"name\": \"Genome assemblies\", \"collection_type\": \"list\"}",
+                "position": {
+                    "top": 0,
+                    "left": 0
+                },
+                "input_connections": {},
+                "inputs": [
+                    {
+                        "name": "Genome assemblies",
+                        "description": ""
+                    }
+                ],
+                "outputs": [],
+                "workflow_outputs": [],
+                "post_job_actions": {}
+            },
+            "1": {
+                "id": 1,
+                "name": "Annotated proteomes",
+                "type": "data_collection_input",
+                "label": "Annotated proteomes",
+                "annotation": "List collection of protein FASTA files for annotated panel members (may be a subset of Genome assemblies) evaluated by BUSCO in protein mode.",
+                "tool_state": "{\"name\": \"Annotated proteomes\", \"collection_type\": \"list\"}",
+                "position": {
+                    "top": 180,
+                    "left": 0
+                },
+                "input_connections": {},
+                "inputs": [
+                    {
+                        "name": "Annotated proteomes",
+                        "description": ""
+                    }
+                ],
+                "outputs": [],
+                "workflow_outputs": [],
+                "post_job_actions": {}
+            },
+            "2": {
+                "id": 2,
+                "name": "BUSCO database",
+                "type": "parameter_input",
+                "label": "BUSCO database",
+                "annotation": "Cached BUSCO database (busco_database data table entry) on the Galaxy server that contains the chosen BUSCO lineage, e.g. v5 for odb10 lineages.",
+                "tool_state": "{\"name\": \"BUSCO database\", \"parameter_type\": \"text\", \"restrictOnConnections\": true}",
+                "position": {
+                    "top": 460,
+                    "left": 0
+                },
+                "input_connections": {},
+                "inputs": [
+                    {
+                        "name": "BUSCO database",
+                        "description": ""
+                    }
+                ],
+                "outputs": [],
+                "workflow_outputs": [],
+                "post_job_actions": {}
+            },
+            "3": {
+                "id": 3,
+                "name": "BUSCO lineage",
+                "type": "parameter_input",
+                "label": "BUSCO lineage",
+                "annotation": "BUSCO lineage dataset name matching a cached lineage on the Galaxy server (e.g. apicomplexa_odb12, saccharomycetes_odb10, eukaryota_odb10).",
+                "tool_state": "{\"name\": \"BUSCO lineage\", \"parameter_type\": \"text\", \"default\": \"eukaryota_odb10\"}",
+                "position": {
+                    "top": 320,
+                    "left": 0
+                },
+                "input_connections": {},
+                "inputs": [
+                    {
+                        "name": "BUSCO lineage",
+                        "description": ""
+                    }
+                ],
+                "outputs": [],
+                "workflow_outputs": [],
+                "post_job_actions": {}
+            },
+            "4": {
+                "id": 4,
+                "name": "toolshed.g2.bx.psu.edu/repos/iuc/sourmash_sketch/sourmash_sketch/4.9.4+galaxy0",
+                "type": "tool",
+                "label": "sourmash_sketch",
+                "annotation": "Compute scaled MinHash DNA signatures for every assembly in the panel.",
+                "tool_state": "{\"__page__\": 0, \"input_type_cond\": {\"input_type_param\": \"dna\", \"sketch_type\": \"dna\"}, \"advanced_settings\": {\"resolution_cond\": {\"resolution_param\": \"scaled\", \"scaled\": 1000}, \"abund\": false, \"seed\": 42}}",
+                "tool_id": "toolshed.g2.bx.psu.edu/repos/iuc/sourmash_sketch/sourmash_sketch/4.9.4+galaxy0",
+                "tool_version": "4.9.4+galaxy0",
+                "tool_shed_repository": {
+                    "name": "sourmash_sketch",
+                    "changeset_revision": "8c66a6a24c44",
+                    "owner": "iuc",
+                    "tool_shed": "toolshed.g2.bx.psu.edu"
+                },
+                "position": {
+                    "top": 0,
+                    "left": 300
+                },
+                "input_connections": {
+                    "input": [
+                        {
+                            "id": 0,
+                            "output_name": "output"
+                        }
+                    ]
+                },
+                "inputs": [],
+                "outputs": [],
+                "workflow_outputs": [
+                    {
+                        "label": "Sourmash signatures",
+                        "output_name": "out_file1"
+                    }
+                ],
+                "post_job_actions": {}
+            },
+            "5": {
+                "id": 5,
+                "name": "toolshed.g2.bx.psu.edu/repos/iuc/sourmash_compare/sourmash_compare/4.9.4+galaxy0",
+                "type": "tool",
+                "label": "sourmash_compare_jaccard",
+                "annotation": "Compute N x N Jaccard similarity matrix across all panel signatures.",
+                "tool_state": "{\"__page__\": 0, \"matrix_type\": \"\", \"output_options\": [\"--labels-to labels.csv\", \"--csv cmp.csv\"]}",
+                "tool_id": "toolshed.g2.bx.psu.edu/repos/iuc/sourmash_compare/sourmash_compare/4.9.4+galaxy0",
+                "tool_version": "4.9.4+galaxy0",
+                "tool_shed_repository": {
+                    "name": "sourmash_compare",
+                    "changeset_revision": "6bda75357089",
+                    "owner": "iuc",
+                    "tool_shed": "toolshed.g2.bx.psu.edu"
+                },
+                "position": {
+                    "top": 0,
+                    "left": 620
+                },
+                "input_connections": {
+                    "signatures": [
+                        {
+                            "id": 4,
+                            "output_name": "out_file1"
+                        }
+                    ]
+                },
+                "inputs": [],
+                "outputs": [],
+                "workflow_outputs": [
+                    {
+                        "label": "Jaccard similarity matrix CSV",
+                        "output_name": "matrix_csv"
+                    },
+                    {
+                        "label": "Jaccard similarity labels",
+                        "output_name": "labels_csv"
+                    }
+                ],
+                "post_job_actions": {}
+            },
+            "6": {
+                "id": 6,
+                "name": "toolshed.g2.bx.psu.edu/repos/iuc/sourmash_compare/sourmash_compare/4.9.4+galaxy0",
+                "type": "tool",
+                "label": "sourmash_compare_maxc",
+                "annotation": "Compute symmetric N x N max-containment similarity matrix (robust to assembly length differences).",
+                "tool_state": "{\"__page__\": 0, \"matrix_type\": \"--max-containment\", \"output_options\": [\"--labels-to labels.csv\", \"--csv cmp.csv\"]}",
+                "tool_id": "toolshed.g2.bx.psu.edu/repos/iuc/sourmash_compare/sourmash_compare/4.9.4+galaxy0",
+                "tool_version": "4.9.4+galaxy0",
+                "tool_shed_repository": {
+                    "name": "sourmash_compare",
+                    "changeset_revision": "6bda75357089",
+                    "owner": "iuc",
+                    "tool_shed": "toolshed.g2.bx.psu.edu"
+                },
+                "position": {
+                    "top": 160,
+                    "left": 620
+                },
+                "input_connections": {
+                    "signatures": [
+                        {
+                            "id": 4,
+                            "output_name": "out_file1"
+                        }
+                    ]
+                },
+                "inputs": [],
+                "outputs": [],
+                "workflow_outputs": [
+                    {
+                        "label": "Max-containment similarity matrix CSV",
+                        "output_name": "matrix_csv"
+                    }
+                ],
+                "post_job_actions": {}
+            },
+            "7": {
+                "id": 7,
+                "name": "toolshed.g2.bx.psu.edu/repos/iuc/busco/busco/6.1.0+galaxy1",
+                "type": "tool",
+                "label": "busco",
+                "annotation": "Run BUSCO in protein mode over each annotated proteome.",
+                "tool_state": "{\"__page__\": 0, \"test\": \"\", \"busco_mode\": {\"mode\": \"prot\"}, \"lineage\": {\"lineage_mode\": \"select_lineage\"}, \"outputs\": [\"short_summary\"], \"adv\": {\"evalue\": 0.001}}",
+                "tool_id": "toolshed.g2.bx.psu.edu/repos/iuc/busco/busco/6.1.0+galaxy1",
+                "tool_version": "6.1.0+galaxy1",
+                "tool_shed_repository": {
+                    "name": "busco",
+                    "changeset_revision": "4443b4dda2e9",
+                    "owner": "iuc",
+                    "tool_shed": "toolshed.g2.bx.psu.edu"
+                },
+                "position": {
+                    "top": 320,
+                    "left": 300
+                },
+                "input_connections": {
+                    "input": [
+                        {
+                            "id": 1,
+                            "output_name": "output"
+                        }
+                    ],
+                    "cached_db": [
+                        {
+                            "id": 2,
+                            "output_name": "output"
+                        }
+                    ],
+                    "lineage|lineage_dataset": [
+                        {
+                            "id": 3,
+                            "output_name": "output"
+                        }
+                    ]
+                },
+                "inputs": [],
+                "outputs": [],
+                "workflow_outputs": [
+                    {
+                        "label": "BUSCO summaries",
+                        "output_name": "busco_sum"
+                    }
+                ],
+                "post_job_actions": {}
+            },
+            "8": {
+                "id": 8,
+                "name": "toolshed.g2.bx.psu.edu/repos/iuc/multiqc/multiqc/1.35+galaxy6",
+                "type": "tool",
+                "label": "multiqc",
+                "annotation": "Aggregate BUSCO short summaries into one panel MultiQC HTML report.",
+                "tool_state": "{\"__page__\": 0, \"results\": [{\"software_cond\": {\"software\": \"busco\"}}]}",
+                "tool_id": "toolshed.g2.bx.psu.edu/repos/iuc/multiqc/multiqc/1.35+galaxy6",
+                "tool_version": "1.35+galaxy6",
+                "tool_shed_repository": {
+                    "name": "multiqc",
+                    "changeset_revision": "ca7fced90f71",
+                    "owner": "iuc",
+                    "tool_shed": "toolshed.g2.bx.psu.edu"
+                },
+                "position": {
+                    "top": 320,
+                    "left": 620
+                },
+                "input_connections": {
+                    "results_0|software_cond|input": [
+                        {
+                            "id": 7,
+                            "output_name": "busco_sum"
+                        }
+                    ]
+                },
+                "inputs": [],
+                "outputs": [],
+                "workflow_outputs": [
+                    {
+                        "label": "BUSCO MultiQC report",
+                        "output_name": "html_report"
+                    }
+                ],
+                "post_job_actions": {}
+            },
+            "9": {
+                "id": 9,
+                "name": "toolshed.g2.bx.psu.edu/repos/iuc/samtools_faidx/samtools_faidx/1.22+galaxy1",
+                "type": "tool",
+                "label": "panel_faidx",
+                "annotation": "Index every assembly FASTA with samtools faidx.",
+                "tool_state": "{\"__page__\": 0}",
+                "tool_id": "toolshed.g2.bx.psu.edu/repos/iuc/samtools_faidx/samtools_faidx/1.22+galaxy1",
+                "tool_version": "1.22+galaxy1",
+                "tool_shed_repository": {
+                    "name": "samtools_faidx",
+                    "changeset_revision": "78d6d62d4ce4",
+                    "owner": "iuc",
+                    "tool_shed": "toolshed.g2.bx.psu.edu"
+                },
+                "position": {
+                    "top": 500,
+                    "left": 300
+                },
+                "input_connections": {
+                    "input": [
+                        {
+                            "id": 0,
+                            "output_name": "output"
+                        }
+                    ]
+                },
+                "inputs": [],
+                "outputs": [],
+                "workflow_outputs": [
+                    {
+                        "label": "FASTA indexes",
+                        "output_name": "output"
+                    }
+                ],
+                "post_job_actions": {}
+            },
+            "10": {
+                "id": 10,
+                "name": "Cut1",
+                "type": "tool",
+                "label": "panel_sizes",
+                "annotation": "Extract chrom<TAB>length sizes from each .fai index.",
+                "tool_state": "{\"__page__\": 0, \"columnList\": \"c1,c2\", \"delimiter\": \"T\"}",
+                "tool_id": "Cut1",
+                "tool_version": "1.0.2",
+                "position": {
+                    "top": 500,
+                    "left": 620
+                },
+                "input_connections": {
+                    "input": [
+                        {
+                            "id": 9,
+                            "output_name": "output"
+                        }
+                    ]
+                },
+                "inputs": [],
+                "outputs": [],
+                "workflow_outputs": [
+                    {
+                        "label": "Chromosome sizes",
+                        "output_name": "out_file1"
+                    }
+                ],
+                "post_job_actions": {}
+            },
+            "11": {
+                "id": 11,
+                "name": "toolshed.g2.bx.psu.edu/repos/iuc/collection_element_identifiers/collection_element_identifiers/0.0.3",
+                "type": "tool",
+                "label": "panel_identifiers",
+                "annotation": "Extract ordered element identifiers of the panel genome collection.",
+                "tool_state": "{\"__page__\": 0}",
+                "tool_id": "toolshed.g2.bx.psu.edu/repos/iuc/collection_element_identifiers/collection_element_identifiers/0.0.3",
+                "tool_version": "0.0.3",
+                "tool_shed_repository": {
+                    "name": "collection_element_identifiers",
+                    "changeset_revision": "3e27acfa4830",
+                    "owner": "iuc",
+                    "tool_shed": "toolshed.g2.bx.psu.edu"
+                },
+                "position": {
+                    "top": 660,
+                    "left": 300
+                },
+                "input_connections": {
+                    "input_collection": [
+                        {
+                            "id": 0,
+                            "output_name": "output"
+                        }
+                    ]
+                },
+                "inputs": [],
+                "outputs": [],
+                "workflow_outputs": [
+                    {
+                        "label": "Panel member identifiers",
+                        "output_name": "output"
+                    }
+                ],
+                "post_job_actions": {}
+            }
+        }
+    },
+    "workflow_job_input": {
+        "Genome assemblies": {
+            "class": "Collection",
+            "collection_type": "list",
+            "elements": [
+                {
+                    "class": "File",
+                    "identifier": "todo_element_name",
+                    "path": "todo_test_data_path.ext"
+                }
+            ]
+        },
+        "Annotated proteomes": {
+            "class": "Collection",
+            "collection_type": "list",
+            "elements": [
+                {
+                    "class": "File",
+                    "identifier": "todo_element_name",
+                    "path": "todo_test_data_path.ext"
+                }
+            ]
+        },
+        "BUSCO database": "todo_param_value"
+    },
+    "readme": "# Comparative Panel Inventory and Completeness QC\n\nThis workflow profiles a multi-genome comparative panel before launching expensive whole-genome alignments, combining k-mer similarity screening, annotation completeness QC, and panel bookkeeping:\n\n- **Assembly similarity (`sourmash`)**: Sketches every assembly (`sourmash_sketch`) and computes both an `N x N` Jaccard similarity matrix and a size-robust symmetric `--max-containment` matrix (`sourmash_compare`).\n- **Annotation completeness (`BUSCO` + `MultiQC`)**: Runs `BUSCO -m prot` on available annotated proteomes (which may be a subset of the assemblies) and aggregates summaries in MultiQC.\n- **Alignment bookkeeping**: Builds `samtools faidx` indexes, two-column `chrom.sizes` tables (`Cut1`), and an ordered list of panel member identifiers (`collection_element_identifiers`).\n\n## Inputs\n\n- **Genome assemblies** (`list` of `fasta`): Panel assemblies keyed by member name.\n- **Annotated proteomes** (`list` of `fasta`): Protein FASTAs (one protein per gene) for annotated members of the panel.\n- **BUSCO database** (`string`): Cached BUSCO database on the target Galaxy instance that contains the chosen lineage (for example `v5` for odb10 lineages). Galaxy otherwise picks the first database it has, which may not contain the lineage.\n- **BUSCO lineage** (`string`): Cached BUSCO lineage dataset name available on the target Galaxy instance (e.g. `apicomplexa_odb12`, `saccharomycetes_odb10`, `eukaryota_odb10`).\n\n## Outputs\n\n- **Sourmash signatures**, **Jaccard similarity matrix CSV**, **Jaccard similarity labels**, and **Max-containment similarity matrix CSV**\n- **BUSCO summaries** and **BUSCO MultiQC report**\n- **FASTA indexes**, **Chromosome sizes**, and **Panel member identifiers**\n\n## Notes\n\n- BUSCO requires a cached `busco_database` data table on the target Galaxy instance whose **BUSCO database** entry contains the chosen **BUSCO lineage**.\n- Element identifiers of **Genome assemblies** name the panel members in every similarity matrix, index, and chromosome sizes table; give each assembly a short, unique name before running the workflow.\n- **Annotated proteomes** are processed independently of the assemblies (nothing joins the two collections); reuse the assembly element identifiers so BUSCO results line up with panel members. Members without a proteome are absent from the BUSCO outputs.\n\n## Fixed settings\n\n- `sourmash sketch`: DNA signatures with scaled MinHash (`scaled=1000`), no abundance tracking, seed 42.\n- `sourmash compare`: one run with default Jaccard similarity and one with `--max-containment`.\n- `BUSCO`: protein mode (`-m prot`) with e-value cutoff `0.001`; only the short summary is kept.\n- Chromosome sizes are columns 1 and 2 of each `.fai` index.\n\n## Test data\n\nThe test uses two 20 kb slices of chromosome `cs10` as the genome assemblies `sampleA` (two slices) and `sampleB` (one slice), and a two-protein FASTA as the proteome of `sampleA`, with the `eukaryota_odb10` BUSCO lineage from the `v5` database.\n",
+    "changelog": "# Changelog\n\n## [0.1] - 2026-11-23\n\nInitial release of the comparative panel inventory and QC workflow (`sourmash`, `BUSCO`, `MultiQC`, `samtools faidx`, `chrom.sizes`, and element identifiers).\n",
+    "diagrams": "# Workflow diagrams\n\n## Comparative Panel Inventory and Completeness QC\n\n```mermaid\ngraph LR\n0[\"\u2139\ufe0f Genome assemblies\"]@{ shape: docs }\n1[\"\u2139\ufe0f Annotated proteomes\"]@{ shape: docs }\n2[\"\u2139\ufe0f BUSCO database\"]@{ shape: lean-l }\n3[\"\u2139\ufe0f BUSCO lineage\"]@{ shape: lean-l }\n4[\"sourmash_sketch\"]@{ shape: process }\n0 --> 4\n5[\"sourmash_compare_jaccard\"]@{ shape: process }\n4 --> 5\n6[\"sourmash_compare_maxc\"]@{ shape: process }\n4 --> 6\n7[\"busco\"]@{ shape: process }\n1 --> 7\n2 --> 7\n3 --> 7\n8[\"multiqc\"]@{ shape: process }\n7 --> 8\n9[\"panel_faidx\"]@{ shape: process }\n0 --> 9\n10[\"panel_sizes\"]@{ shape: process }\n9 --> 10\n11[\"panel_identifiers\"]@{ shape: process }\n0 --> 11\n```\n",
+    "diagram_svg": null,
+    "updated": "2026-11-23T00:00:00",
+    "trsID": "#workflow/github.com/iwc-lab-workflows/comparative-panel-qc/main",
+    "iwcID": "comparative-panel-qc-main",
+    "workflowFile": "comparative-panel-qc-main.gxwf.yml",
+    "testFile": "comparative-panel-qc-main.gxwf-tests.yml",
+    "repoPath": "./workflows/comparative-genomics/comparative-panel-qc",
+    "dockstore_id": 39773,
+    "categories": [
+        "Genome comparison",
+        "Genome indexing",
+        "Comparative genomics",
+        "Data quality management",
+        "Pangenomics",
+        "FASTA",
+        "Protein sequence",
+        "Sequence set (nucleic acid)",
+        "CSV",
+        "Comparison matrix",
+        "Distance matrix",
+        "ID list",
+        "Report"
+    ],
+    "collections": [
+        "Comparative Genomics"
+    ],
+    "doi": "10.5281/zenodo.24949752",
+    "tests": [
+        {
+            "doc": "Profile two small genomic sequence slices and a tiny proteome with sourmash (Jaccard + max-containment), BUSCO, samtools faidx, chrom.sizes, and element identifiers.",
+            "job": {
+                "Genome assemblies": {
+                    "class": "Collection",
+                    "collection_type": "list",
+                    "elements": [
+                        {
+                            "class": "File",
+                            "identifier": "sampleA",
+                            "filetype": "fasta",
+                            "location": "https://raw.githubusercontent.com/galaxyproject/iwc-lab/main/workflows/comparative-genomics/comparative-panel-qc/test-data/cs10_A.fa"
+                        },
+                        {
+                            "class": "File",
+                            "identifier": "sampleB",
+                            "filetype": "fasta",
+                            "location": "https://raw.githubusercontent.com/galaxyproject/iwc-lab/main/workflows/comparative-genomics/comparative-panel-qc/test-data/cs10_B.fa"
+                        }
+                    ]
+                },
+                "Annotated proteomes": {
+                    "class": "Collection",
+                    "collection_type": "list",
+                    "elements": [
+                        {
+                            "class": "File",
+                            "identifier": "sampleA",
+                            "filetype": "fasta",
+                            "location": "https://raw.githubusercontent.com/galaxyproject/iwc-lab/main/workflows/comparative-genomics/comparative-panel-qc/test-data/tiny_proteome.faa"
+                        }
+                    ]
+                },
+                "BUSCO database": "v5",
+                "BUSCO lineage": "eukaryota_odb10"
+            },
+            "outputs": {
+                "Jaccard similarity matrix CSV": {
+                    "asserts": [
+                        {
+                            "that": "has_n_lines",
+                            "n": 3
+                        }
+                    ]
+                },
+                "Max-containment similarity matrix CSV": {
+                    "asserts": [
+                        {
+                            "that": "has_n_lines",
+                            "n": 3
+                        }
+                    ]
+                },
+                "Chromosome sizes": {
+                    "class": "Collection",
+                    "element_tests": {
+                        "sampleA": {
+                            "asserts": [
+                                {
+                                    "that": "has_n_columns",
+                                    "n": 2
+                                }
+                            ]
+                        }
+                    }
+                },
+                "Panel member identifiers": {
+                    "asserts": [
+                        {
+                            "that": "has_line",
+                            "line": "sampleA"
+                        },
+                        {
+                            "that": "has_line",
+                            "line": "sampleB"
+                        }
+                    ]
+                }
+            }
+        }
+    ]
+}

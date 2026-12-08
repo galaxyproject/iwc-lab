@@ -1,0 +1,1074 @@
+{
+    "name": "main",
+    "subclass": "Galaxy",
+    "publish": true,
+    "primaryDescriptorPath": "/ucsc-assembly-hub.gxwf.yml",
+    "testParameterFiles": [
+        "/ucsc-assembly-hub.gxwf-tests.yml"
+    ],
+    "authors": [
+        {
+            "name": "Richard Burhans",
+            "orcid": "0009-0006-5949-0958"
+        },
+        {
+            "name": "Anton Nekrutenko",
+            "orcid": "0000-0002-5987-8032"
+        }
+    ],
+    "definition": {
+        "name": "UCSC Assembly Hub Track and Manifest Builder",
+        "a_galaxy_workflow": "true",
+        "format-version": "0.1",
+        "annotation": "This workflow builds the core binary track and manifest artifacts required for\na UCSC Genome Browser assembly hub from comparative genomics outputs: 2bit\ngenome sequences, reference-anchored bigMaf multiple-alignment tracks,\ndirected pairwise bigChain and bigLink tracks, BigBed12 gene annotation\ntracks, and the hub genomes.txt manifest.\n",
+        "tags": [
+            "comparative-genomics",
+            "ucsc-hub",
+            "bigmaf",
+            "bigchain",
+            "bigbed"
+        ],
+        "license": "MIT",
+        "release": "0.1",
+        "uuid": "fbe78549-828a-4535-9a84-03c16a93a353",
+        "creator": [
+            {
+                "name": "Richard Burhans",
+                "identifier": "https://orcid.org/0009-0006-5949-0958",
+                "class": "Person"
+            },
+            {
+                "name": "Anton Nekrutenko",
+                "identifier": "https://orcid.org/0000-0002-5987-8032",
+                "class": "Person"
+            }
+        ],
+        "comments": [],
+        "steps": {
+            "0": {
+                "id": 0,
+                "name": "Genome assemblies",
+                "type": "data_collection_input",
+                "label": "Genome assemblies",
+                "annotation": "List collection of genome FASTA files (one per assembly in the hub, keyed by assembly identifier) converted to 2bit via faToTwoBit.",
+                "tool_state": "{\"name\": \"Genome assemblies\", \"collection_type\": \"list\"}",
+                "position": {
+                    "top": 0,
+                    "left": 0
+                },
+                "input_connections": {},
+                "inputs": [
+                    {
+                        "name": "Genome assemblies",
+                        "description": ""
+                    }
+                ],
+                "outputs": [],
+                "workflow_outputs": [],
+                "post_job_actions": {}
+            },
+            "1": {
+                "id": 1,
+                "name": "Multiple alignment MAFs",
+                "type": "data_collection_input",
+                "label": "Multiple alignment MAFs",
+                "annotation": "List collection of multi-species MAF files whose s-lines are prefixed with assembly identifiers matching Reference genome identifier.",
+                "tool_state": "{\"name\": \"Multiple alignment MAFs\", \"collection_type\": \"list\"}",
+                "position": {
+                    "top": 120,
+                    "left": 0
+                },
+                "input_connections": {},
+                "inputs": [
+                    {
+                        "name": "Multiple alignment MAFs",
+                        "description": ""
+                    }
+                ],
+                "outputs": [],
+                "workflow_outputs": [],
+                "post_job_actions": {}
+            },
+            "2": {
+                "id": 2,
+                "name": "Directed pairwise chains",
+                "type": "data_collection_input",
+                "label": "Directed pairwise chains",
+                "annotation": "List collection of directed cleaned pairwise UCSC chain files converted to bigChain and bigLink BigBed tracks (using target chrom.sizes derived from each chain header).",
+                "tool_state": "{\"name\": \"Directed pairwise chains\", \"collection_type\": \"list\"}",
+                "position": {
+                    "top": 240,
+                    "left": 0
+                },
+                "input_connections": {},
+                "inputs": [
+                    {
+                        "name": "Directed pairwise chains",
+                        "description": ""
+                    }
+                ],
+                "outputs": [],
+                "workflow_outputs": [],
+                "post_job_actions": {}
+            },
+            "3": {
+                "id": 3,
+                "name": "Gene annotation GFF3s",
+                "type": "data_collection_input",
+                "label": "Gene annotation GFF3s",
+                "annotation": "List collection of GFF3 gene annotation files on the reference assembly converted to BigBed12 tracks.",
+                "tool_state": "{\"name\": \"Gene annotation GFF3s\", \"collection_type\": \"list\"}",
+                "position": {
+                    "top": 360,
+                    "left": 0
+                },
+                "input_connections": {},
+                "inputs": [
+                    {
+                        "name": "Gene annotation GFF3s",
+                        "description": ""
+                    }
+                ],
+                "outputs": [],
+                "workflow_outputs": [],
+                "post_job_actions": {}
+            },
+            "4": {
+                "id": 4,
+                "name": "Reference chromosome sizes",
+                "type": "data_input",
+                "label": "Reference chromosome sizes",
+                "annotation": "Reference assembly chrom.sizes (`chrom<TAB>length`) used for bigMaf and annotation BigBed compilation.",
+                "tool_state": "{\"name\": \"Reference chromosome sizes\", \"format\": [\"tabular\"]}",
+                "position": {
+                    "top": 480,
+                    "left": 0
+                },
+                "input_connections": {},
+                "inputs": [
+                    {
+                        "name": "Reference chromosome sizes",
+                        "description": ""
+                    }
+                ],
+                "outputs": [],
+                "workflow_outputs": [],
+                "post_job_actions": {}
+            },
+            "5": {
+                "id": 5,
+                "name": "Hub genome metadata",
+                "type": "data_input",
+                "label": "Hub genome metadata",
+                "annotation": "Per-assembly metadata TSV (`accession`, `defaultPos`, `organism`, `scientificName`, `description`) for build_genomes_txt.",
+                "tool_state": "{\"name\": \"Hub genome metadata\", \"format\": [\"tabular\"]}",
+                "position": {
+                    "top": 600,
+                    "left": 0
+                },
+                "input_connections": {},
+                "inputs": [
+                    {
+                        "name": "Hub genome metadata",
+                        "description": ""
+                    }
+                ],
+                "outputs": [],
+                "workflow_outputs": [],
+                "post_job_actions": {}
+            },
+            "6": {
+                "id": 6,
+                "name": "bigMaf autoSql schema",
+                "type": "data_input",
+                "label": "bigMaf autoSql schema",
+                "annotation": "UCSC bigMaf.as autoSql schema for bedToBigBed -type=bed3+1.",
+                "tool_state": "{\"name\": \"bigMaf autoSql schema\", \"format\": [\"txt\"]}",
+                "position": {
+                    "top": 720,
+                    "left": 0
+                },
+                "input_connections": {},
+                "inputs": [
+                    {
+                        "name": "bigMaf autoSql schema",
+                        "description": ""
+                    }
+                ],
+                "outputs": [],
+                "workflow_outputs": [],
+                "post_job_actions": {}
+            },
+            "7": {
+                "id": 7,
+                "name": "bigChain autoSql schema",
+                "type": "data_input",
+                "label": "bigChain autoSql schema",
+                "annotation": "UCSC bigChain.as autoSql schema for bedToBigBed -type=bed6+6.",
+                "tool_state": "{\"name\": \"bigChain autoSql schema\", \"format\": [\"txt\"]}",
+                "position": {
+                    "top": 840,
+                    "left": 0
+                },
+                "input_connections": {},
+                "inputs": [
+                    {
+                        "name": "bigChain autoSql schema",
+                        "description": ""
+                    }
+                ],
+                "outputs": [],
+                "workflow_outputs": [],
+                "post_job_actions": {}
+            },
+            "8": {
+                "id": 8,
+                "name": "bigLink autoSql schema",
+                "type": "data_input",
+                "label": "bigLink autoSql schema",
+                "annotation": "UCSC bigLink.as autoSql schema for bedToBigBed -type=bed4+1.",
+                "tool_state": "{\"name\": \"bigLink autoSql schema\", \"format\": [\"txt\"]}",
+                "position": {
+                    "top": 960,
+                    "left": 0
+                },
+                "input_connections": {},
+                "inputs": [
+                    {
+                        "name": "bigLink autoSql schema",
+                        "description": ""
+                    }
+                ],
+                "outputs": [],
+                "workflow_outputs": [],
+                "post_job_actions": {}
+            },
+            "9": {
+                "id": 9,
+                "name": "Reference genome identifier",
+                "type": "parameter_input",
+                "label": "Reference genome identifier",
+                "annotation": "Reference assembly identifier prefixing reference rows in Multiple alignment MAFs (e.g. GCA_900093555.2).",
+                "tool_state": "{\"name\": \"Reference genome identifier\", \"parameter_type\": \"text\"}",
+                "position": {
+                    "top": 1080,
+                    "left": 0
+                },
+                "input_connections": {},
+                "inputs": [
+                    {
+                        "name": "Reference genome identifier",
+                        "description": ""
+                    }
+                ],
+                "outputs": [],
+                "workflow_outputs": [],
+                "post_job_actions": {}
+            },
+            "10": {
+                "id": 10,
+                "name": "toolshed.g2.bx.psu.edu/repos/richard-burhans/ucsc_fatotwobit/ucsc_fatotwobit/482+galaxy1",
+                "type": "tool",
+                "label": "fa_to_2bit",
+                "annotation": "Convert each assembly FASTA to UCSC 2bit format.",
+                "tool_state": "{\"__page__\": 0}",
+                "tool_id": "toolshed.g2.bx.psu.edu/repos/richard-burhans/ucsc_fatotwobit/ucsc_fatotwobit/482+galaxy1",
+                "tool_version": "482+galaxy1",
+                "tool_shed_repository": {
+                    "name": "ucsc_fatotwobit",
+                    "changeset_revision": "4bd3af43100c",
+                    "owner": "richard-burhans",
+                    "tool_shed": "toolshed.g2.bx.psu.edu"
+                },
+                "position": {
+                    "top": 0,
+                    "left": 340
+                },
+                "input_connections": {
+                    "input": [
+                        {
+                            "id": 0,
+                            "output_name": "output"
+                        }
+                    ]
+                },
+                "inputs": [],
+                "outputs": [],
+                "workflow_outputs": [
+                    {
+                        "label": "TwoBit assemblies",
+                        "output_name": "output"
+                    }
+                ],
+                "post_job_actions": {}
+            },
+            "11": {
+                "id": 11,
+                "name": "toolshed.g2.bx.psu.edu/repos/richard-burhans/process_maf/process_maf/1.0.0+galaxy0",
+                "type": "tool",
+                "label": "process_maf",
+                "annotation": "Filter to blocks containing the reference genome, reorder s-lines reference-first, and sort by reference coordinates.",
+                "tool_state": "{\"__page__\": 0}",
+                "tool_id": "toolshed.g2.bx.psu.edu/repos/richard-burhans/process_maf/process_maf/1.0.0+galaxy0",
+                "tool_version": "1.0.0+galaxy0",
+                "tool_shed_repository": {
+                    "name": "process_maf",
+                    "changeset_revision": "a6eb8a7fcb3f",
+                    "owner": "richard-burhans",
+                    "tool_shed": "toolshed.g2.bx.psu.edu"
+                },
+                "position": {
+                    "top": 140,
+                    "left": 340
+                },
+                "input_connections": {
+                    "input_maf": [
+                        {
+                            "id": 1,
+                            "output_name": "output"
+                        }
+                    ],
+                    "ref_acc": [
+                        {
+                            "id": 9,
+                            "output_name": "output"
+                        }
+                    ]
+                },
+                "inputs": [],
+                "outputs": [],
+                "workflow_outputs": [],
+                "post_job_actions": {}
+            },
+            "12": {
+                "id": 12,
+                "name": "toolshed.g2.bx.psu.edu/repos/richard-burhans/maf_to_bigmaf_bed/maf_to_bigmaf_bed/1.0.0+galaxy0",
+                "type": "tool",
+                "label": "maf_to_bigmaf_bed",
+                "annotation": "Convert normalized MAF blocks to bigMaf BED3+1 text.",
+                "tool_state": "{\"__page__\": 0}",
+                "tool_id": "toolshed.g2.bx.psu.edu/repos/richard-burhans/maf_to_bigmaf_bed/maf_to_bigmaf_bed/1.0.0+galaxy0",
+                "tool_version": "1.0.0+galaxy0",
+                "tool_shed_repository": {
+                    "name": "maf_to_bigmaf_bed",
+                    "changeset_revision": "c0d5df5bb42c",
+                    "owner": "richard-burhans",
+                    "tool_shed": "toolshed.g2.bx.psu.edu"
+                },
+                "position": {
+                    "top": 140,
+                    "left": 640
+                },
+                "input_connections": {
+                    "input_maf": [
+                        {
+                            "id": 11,
+                            "output_name": "output_maf"
+                        }
+                    ],
+                    "ref_acc": [
+                        {
+                            "id": 9,
+                            "output_name": "output"
+                        }
+                    ]
+                },
+                "inputs": [],
+                "outputs": [],
+                "workflow_outputs": [],
+                "post_job_actions": {}
+            },
+            "13": {
+                "id": 13,
+                "name": "sort1",
+                "type": "tool",
+                "label": "sort_bigmaf_bed",
+                "annotation": "Sort bigMaf BED by chromosome (lexical) and start coordinate (numeric).",
+                "tool_state": "{\"__page__\": 0, \"column\": 1, \"style\": \"alpha\", \"order\": \"ASC\", \"column_set\": [{\"other_column\": 2, \"other_style\": \"num\", \"other_order\": \"ASC\"}]}",
+                "tool_id": "sort1",
+                "tool_version": "1.2.0",
+                "position": {
+                    "top": 140,
+                    "left": 940
+                },
+                "input_connections": {
+                    "input": [
+                        {
+                            "id": 12,
+                            "output_name": "output_bed"
+                        }
+                    ]
+                },
+                "inputs": [],
+                "outputs": [],
+                "workflow_outputs": [],
+                "post_job_actions": {}
+            },
+            "14": {
+                "id": 14,
+                "name": "toolshed.g2.bx.psu.edu/repos/richard-burhans/ucsc_bedtobigbed/ucsc_bedtobigbed/482+galaxy1",
+                "type": "tool",
+                "label": "bigmaf_bb",
+                "annotation": "Compile sorted bigMaf BED3+1 into a UCSC BigBed track.",
+                "tool_state": "{\"__page__\": 0, \"type\": \"bed3+1\", \"tab\": true}",
+                "tool_id": "toolshed.g2.bx.psu.edu/repos/richard-burhans/ucsc_bedtobigbed/ucsc_bedtobigbed/482+galaxy1",
+                "tool_version": "482+galaxy1",
+                "tool_shed_repository": {
+                    "name": "ucsc_bedtobigbed",
+                    "changeset_revision": "f9cea62e1764",
+                    "owner": "richard-burhans",
+                    "tool_shed": "toolshed.g2.bx.psu.edu"
+                },
+                "position": {
+                    "top": 140,
+                    "left": 1240
+                },
+                "input_connections": {
+                    "bed": [
+                        {
+                            "id": 13,
+                            "output_name": "out_file1"
+                        }
+                    ],
+                    "chrom_sizes": [
+                        {
+                            "id": 4,
+                            "output_name": "output"
+                        }
+                    ],
+                    "as_file": [
+                        {
+                            "id": 6,
+                            "output_name": "output"
+                        }
+                    ]
+                },
+                "inputs": [],
+                "outputs": [],
+                "workflow_outputs": [
+                    {
+                        "label": "UCSC bigMaf tracks",
+                        "output_name": "output"
+                    }
+                ],
+                "post_job_actions": {}
+            },
+            "15": {
+                "id": 15,
+                "name": "toolshed.g2.bx.psu.edu/repos/richard-burhans/chain_to_bigchain/chain_to_bigChain/1.0.0+galaxy0",
+                "type": "tool",
+                "label": "chain_to_bigchain",
+                "annotation": "Convert each directed UCSC chain into bigChain BED6+6, bigLink BED4+1, and element-specific target chrom.sizes.",
+                "tool_state": "{\"__page__\": 0}",
+                "tool_id": "toolshed.g2.bx.psu.edu/repos/richard-burhans/chain_to_bigchain/chain_to_bigChain/1.0.0+galaxy0",
+                "tool_version": "1.0.0+galaxy0",
+                "tool_shed_repository": {
+                    "name": "chain_to_bigchain",
+                    "changeset_revision": "287d9cff3f4c",
+                    "owner": "richard-burhans",
+                    "tool_shed": "toolshed.g2.bx.psu.edu"
+                },
+                "position": {
+                    "top": 320,
+                    "left": 340
+                },
+                "input_connections": {
+                    "chain": [
+                        {
+                            "id": 2,
+                            "output_name": "output"
+                        }
+                    ]
+                },
+                "inputs": [],
+                "outputs": [],
+                "workflow_outputs": [],
+                "post_job_actions": {}
+            },
+            "16": {
+                "id": 16,
+                "name": "sort1",
+                "type": "tool",
+                "label": "sort_bigchain_bed",
+                "annotation": "Sort bigChain BED by chromosome and start coordinate.",
+                "tool_state": "{\"__page__\": 0, \"column\": 1, \"style\": \"alpha\", \"order\": \"ASC\", \"column_set\": [{\"other_column\": 2, \"other_style\": \"num\", \"other_order\": \"ASC\"}]}",
+                "tool_id": "sort1",
+                "tool_version": "1.2.0",
+                "position": {
+                    "top": 280,
+                    "left": 640
+                },
+                "input_connections": {
+                    "input": [
+                        {
+                            "id": 15,
+                            "output_name": "bigchain_bed"
+                        }
+                    ]
+                },
+                "inputs": [],
+                "outputs": [],
+                "workflow_outputs": [],
+                "post_job_actions": {}
+            },
+            "17": {
+                "id": 17,
+                "name": "toolshed.g2.bx.psu.edu/repos/richard-burhans/ucsc_bedtobigbed/ucsc_bedtobigbed/482+galaxy1",
+                "type": "tool",
+                "label": "bigchain_bb",
+                "annotation": "Compile sorted bigChain BED6+6 into a UCSC BigBed track using chain-derived target chrom.sizes.",
+                "tool_state": "{\"__page__\": 0, \"type\": \"bed6+6\", \"tab\": true}",
+                "tool_id": "toolshed.g2.bx.psu.edu/repos/richard-burhans/ucsc_bedtobigbed/ucsc_bedtobigbed/482+galaxy1",
+                "tool_version": "482+galaxy1",
+                "tool_shed_repository": {
+                    "name": "ucsc_bedtobigbed",
+                    "changeset_revision": "f9cea62e1764",
+                    "owner": "richard-burhans",
+                    "tool_shed": "toolshed.g2.bx.psu.edu"
+                },
+                "position": {
+                    "top": 280,
+                    "left": 940
+                },
+                "input_connections": {
+                    "bed": [
+                        {
+                            "id": 16,
+                            "output_name": "out_file1"
+                        }
+                    ],
+                    "chrom_sizes": [
+                        {
+                            "id": 15,
+                            "output_name": "target_sizes"
+                        }
+                    ],
+                    "as_file": [
+                        {
+                            "id": 7,
+                            "output_name": "output"
+                        }
+                    ]
+                },
+                "inputs": [],
+                "outputs": [],
+                "workflow_outputs": [
+                    {
+                        "label": "UCSC bigChain tracks",
+                        "output_name": "output"
+                    }
+                ],
+                "post_job_actions": {}
+            },
+            "18": {
+                "id": 18,
+                "name": "sort1",
+                "type": "tool",
+                "label": "sort_biglink_bed",
+                "annotation": "Sort bigLink BED by chromosome and start coordinate.",
+                "tool_state": "{\"__page__\": 0, \"column\": 1, \"style\": \"alpha\", \"order\": \"ASC\", \"column_set\": [{\"other_column\": 2, \"other_style\": \"num\", \"other_order\": \"ASC\"}]}",
+                "tool_id": "sort1",
+                "tool_version": "1.2.0",
+                "position": {
+                    "top": 420,
+                    "left": 640
+                },
+                "input_connections": {
+                    "input": [
+                        {
+                            "id": 15,
+                            "output_name": "biglink_bed"
+                        }
+                    ]
+                },
+                "inputs": [],
+                "outputs": [],
+                "workflow_outputs": [],
+                "post_job_actions": {}
+            },
+            "19": {
+                "id": 19,
+                "name": "toolshed.g2.bx.psu.edu/repos/richard-burhans/ucsc_bedtobigbed/ucsc_bedtobigbed/482+galaxy1",
+                "type": "tool",
+                "label": "biglink_bb",
+                "annotation": "Compile sorted bigLink BED4+1 into a UCSC BigBed track using chain-derived target chrom.sizes.",
+                "tool_state": "{\"__page__\": 0, \"type\": \"bed4+1\", \"tab\": true}",
+                "tool_id": "toolshed.g2.bx.psu.edu/repos/richard-burhans/ucsc_bedtobigbed/ucsc_bedtobigbed/482+galaxy1",
+                "tool_version": "482+galaxy1",
+                "tool_shed_repository": {
+                    "name": "ucsc_bedtobigbed",
+                    "changeset_revision": "f9cea62e1764",
+                    "owner": "richard-burhans",
+                    "tool_shed": "toolshed.g2.bx.psu.edu"
+                },
+                "position": {
+                    "top": 420,
+                    "left": 940
+                },
+                "input_connections": {
+                    "bed": [
+                        {
+                            "id": 18,
+                            "output_name": "out_file1"
+                        }
+                    ],
+                    "chrom_sizes": [
+                        {
+                            "id": 15,
+                            "output_name": "target_sizes"
+                        }
+                    ],
+                    "as_file": [
+                        {
+                            "id": 8,
+                            "output_name": "output"
+                        }
+                    ]
+                },
+                "inputs": [],
+                "outputs": [],
+                "workflow_outputs": [
+                    {
+                        "label": "UCSC bigLink tracks",
+                        "output_name": "output"
+                    }
+                ],
+                "post_job_actions": {}
+            },
+            "20": {
+                "id": 20,
+                "name": "toolshed.g2.bx.psu.edu/repos/richard-burhans/ucsc_gff3togenepred/ucsc_gff3togenepred/482+galaxy1",
+                "type": "tool",
+                "label": "gff3_to_genepred",
+                "annotation": "Convert GFF3 gene models to UCSC genePred format.",
+                "tool_state": "{\"__page__\": 0}",
+                "tool_id": "toolshed.g2.bx.psu.edu/repos/richard-burhans/ucsc_gff3togenepred/ucsc_gff3togenepred/482+galaxy1",
+                "tool_version": "482+galaxy1",
+                "tool_shed_repository": {
+                    "name": "ucsc_gff3togenepred",
+                    "changeset_revision": "88588a88f33c",
+                    "owner": "richard-burhans",
+                    "tool_shed": "toolshed.g2.bx.psu.edu"
+                },
+                "position": {
+                    "top": 560,
+                    "left": 340
+                },
+                "input_connections": {
+                    "input": [
+                        {
+                            "id": 3,
+                            "output_name": "output"
+                        }
+                    ]
+                },
+                "inputs": [],
+                "outputs": [],
+                "workflow_outputs": [],
+                "post_job_actions": {}
+            },
+            "21": {
+                "id": 21,
+                "name": "toolshed.g2.bx.psu.edu/repos/richard-burhans/ucsc_genepredtobed/ucsc_genepredtobed/482+galaxy1",
+                "type": "tool",
+                "label": "genepred_to_bed",
+                "annotation": "Convert UCSC genePred gene models to BED12 format.",
+                "tool_state": "{\"__page__\": 0}",
+                "tool_id": "toolshed.g2.bx.psu.edu/repos/richard-burhans/ucsc_genepredtobed/ucsc_genepredtobed/482+galaxy1",
+                "tool_version": "482+galaxy1",
+                "tool_shed_repository": {
+                    "name": "ucsc_genepredtobed",
+                    "changeset_revision": "ac8d08f421cb",
+                    "owner": "richard-burhans",
+                    "tool_shed": "toolshed.g2.bx.psu.edu"
+                },
+                "position": {
+                    "top": 560,
+                    "left": 640
+                },
+                "input_connections": {
+                    "input": [
+                        {
+                            "id": 20,
+                            "output_name": "output"
+                        }
+                    ]
+                },
+                "inputs": [],
+                "outputs": [],
+                "workflow_outputs": [],
+                "post_job_actions": {}
+            },
+            "22": {
+                "id": 22,
+                "name": "sort1",
+                "type": "tool",
+                "label": "sort_annot_bed",
+                "annotation": "Sort gene annotation BED12 by chromosome and start coordinate.",
+                "tool_state": "{\"__page__\": 0, \"column\": 1, \"style\": \"alpha\", \"order\": \"ASC\", \"column_set\": [{\"other_column\": 2, \"other_style\": \"num\", \"other_order\": \"ASC\"}]}",
+                "tool_id": "sort1",
+                "tool_version": "1.2.0",
+                "position": {
+                    "top": 560,
+                    "left": 940
+                },
+                "input_connections": {
+                    "input": [
+                        {
+                            "id": 21,
+                            "output_name": "output"
+                        }
+                    ]
+                },
+                "inputs": [],
+                "outputs": [],
+                "workflow_outputs": [],
+                "post_job_actions": {}
+            },
+            "23": {
+                "id": 23,
+                "name": "toolshed.g2.bx.psu.edu/repos/richard-burhans/ucsc_bedtobigbed/ucsc_bedtobigbed/482+galaxy1",
+                "type": "tool",
+                "label": "annot_bb",
+                "annotation": "Compile sorted BED12 gene models into a UCSC BigBed12 track.",
+                "tool_state": "{\"__page__\": 0, \"type\": \"bed12\", \"tab\": true}",
+                "tool_id": "toolshed.g2.bx.psu.edu/repos/richard-burhans/ucsc_bedtobigbed/ucsc_bedtobigbed/482+galaxy1",
+                "tool_version": "482+galaxy1",
+                "tool_shed_repository": {
+                    "name": "ucsc_bedtobigbed",
+                    "changeset_revision": "f9cea62e1764",
+                    "owner": "richard-burhans",
+                    "tool_shed": "toolshed.g2.bx.psu.edu"
+                },
+                "position": {
+                    "top": 560,
+                    "left": 1240
+                },
+                "input_connections": {
+                    "bed": [
+                        {
+                            "id": 22,
+                            "output_name": "out_file1"
+                        }
+                    ],
+                    "chrom_sizes": [
+                        {
+                            "id": 4,
+                            "output_name": "output"
+                        }
+                    ]
+                },
+                "inputs": [],
+                "outputs": [],
+                "workflow_outputs": [
+                    {
+                        "label": "Gene annotation BigBed tracks",
+                        "output_name": "output"
+                    }
+                ],
+                "post_job_actions": {}
+            },
+            "24": {
+                "id": 24,
+                "name": "toolshed.g2.bx.psu.edu/repos/richard-burhans/build_genomes_txt/build_genomes_txt/1.0.0+galaxy0",
+                "type": "tool",
+                "label": "build_genomes_txt",
+                "annotation": "Generate the global UCSC assembly hub genomes.txt manifest from assembly metadata.",
+                "tool_state": "{\"__page__\": 0}",
+                "tool_id": "toolshed.g2.bx.psu.edu/repos/richard-burhans/build_genomes_txt/build_genomes_txt/1.0.0+galaxy0",
+                "tool_version": "1.0.0+galaxy0",
+                "tool_shed_repository": {
+                    "name": "build_genomes_txt",
+                    "changeset_revision": "fdb4bb42d428",
+                    "owner": "richard-burhans",
+                    "tool_shed": "toolshed.g2.bx.psu.edu"
+                },
+                "position": {
+                    "top": 720,
+                    "left": 340
+                },
+                "input_connections": {
+                    "metadata": [
+                        {
+                            "id": 5,
+                            "output_name": "output"
+                        }
+                    ]
+                },
+                "inputs": [],
+                "outputs": [],
+                "workflow_outputs": [
+                    {
+                        "label": "Hub genomes definition",
+                        "output_name": "output"
+                    }
+                ],
+                "post_job_actions": {}
+            }
+        }
+    },
+    "workflow_job_input": {
+        "Genome assemblies": {
+            "class": "Collection",
+            "collection_type": "list",
+            "elements": [
+                {
+                    "class": "File",
+                    "identifier": "todo_element_name",
+                    "path": "todo_test_data_path.ext"
+                }
+            ]
+        },
+        "Multiple alignment MAFs": {
+            "class": "Collection",
+            "collection_type": "list",
+            "elements": [
+                {
+                    "class": "File",
+                    "identifier": "todo_element_name",
+                    "path": "todo_test_data_path.ext"
+                }
+            ]
+        },
+        "Directed pairwise chains": {
+            "class": "Collection",
+            "collection_type": "list",
+            "elements": [
+                {
+                    "class": "File",
+                    "identifier": "todo_element_name",
+                    "path": "todo_test_data_path.ext"
+                }
+            ]
+        },
+        "Gene annotation GFF3s": {
+            "class": "Collection",
+            "collection_type": "list",
+            "elements": [
+                {
+                    "class": "File",
+                    "identifier": "todo_element_name",
+                    "path": "todo_test_data_path.ext"
+                }
+            ]
+        },
+        "Reference chromosome sizes": {
+            "class": "File",
+            "path": "todo_test_data_path.ext"
+        },
+        "Hub genome metadata": {
+            "class": "File",
+            "path": "todo_test_data_path.ext"
+        },
+        "bigMaf autoSql schema": {
+            "class": "File",
+            "path": "todo_test_data_path.ext"
+        },
+        "bigChain autoSql schema": {
+            "class": "File",
+            "path": "todo_test_data_path.ext"
+        },
+        "bigLink autoSql schema": {
+            "class": "File",
+            "path": "todo_test_data_path.ext"
+        },
+        "Reference genome identifier": "todo_param_value"
+    },
+    "readme": "# UCSC Assembly Hub Track and Manifest Builder\n\nThis workflow builds the core binary track and manifest artifacts needed to publish a comparative genomics UCSC Genome Browser assembly hub:\n\n- **Genome sequences (`2bit`)** via `ucsc_fatotwobit`\n- **Multiple alignment (`bigMaf`)** via `process_maf` \u2192 `maf_to_bigmaf_bed` \u2192 `sort1` \u2192 `ucsc_bedtobigbed` (`bed3+1`)\n- **Pairwise alignment chains (`bigChain` + `bigLink`)** via `chain_to_bigChain` \u2192 `sort1` \u2192 `ucsc_bedtobigbed` (`bed6+6` and `bed4+1`, using per-chain target `chrom.sizes` derived directly from chain headers)\n- **Gene annotations (`BigBed12`)** via `ucsc_gff3togenepred` \u2192 `ucsc_genepredtobed` \u2192 `sort1` \u2192 `ucsc_bedtobigbed` (`bed12`)\n- **Hub genome manifest (`genomes.txt`)** via `build_genomes_txt`\n\n## Inputs\n\n- **Genome assemblies** (`list` of `fasta`): Assemblies included in the hub.\n- **Multiple alignment MAFs** (`list` of `maf`): Multi-species MAF alignments whose `s`-lines are already prefixed with assembly identifiers matching **Reference genome identifier**.\n- **Directed pairwise chains** (`list` of `chain`): Cleaned pairwise UCSC chains.\n- **Gene annotation GFF3s** (`list` of `gff3`): Gene annotations on the reference assembly.\n- **Reference chromosome sizes** (`tabular`): Reference `chrom.sizes` (`chrom<TAB>length`).\n- **Hub genome metadata** (`tabular`): TSV with columns `accession`, `defaultPos`, `organism`, `scientificName`, `description`.\n- **bigMaf / bigChain / bigLink autoSql schemas** (`txt`): Standard UCSC `.as` definitions.\n- **Reference genome identifier** (`string`): Assembly identifier prefixing reference rows in the input MAFs.\n\n## Outputs\n\n- **TwoBit assemblies** (`list` of `twobit`)\n- **UCSC bigMaf tracks** (`list` of `bigbed`)\n- **UCSC bigChain tracks** (`list` of `bigbed`) and **UCSC bigLink tracks** (`list` of `bigbed`)\n- **Gene annotation BigBed tracks** (`list` of `bigbed`)\n- **Hub genomes definition** (`txt`, `genomes.txt`)\n\n## Fixed Settings\n\n- **MAF normalization**: `process_maf` keeps only alignment blocks that contain the **Reference genome identifier**, puts the reference `s`-line first, and sorts blocks by reference coordinates.\n- **BED sorting**: every BED intermediate is sorted by chromosome (column 1, alphabetical, ascending) and then by start (column 2, numeric, ascending) before compilation.\n- **BigBed compilation**: `ucsc_bedtobigbed` always runs with tab-separated input and these types: `bed3+1` with the bigMaf autoSql schema, `bed6+6` with the bigChain autoSql schema, `bed4+1` with the bigLink autoSql schema, and `bed12` (no autoSql schema) for gene annotations.\n- **Chromosome sizes**: bigMaf and gene annotation tracks use **Reference chromosome sizes**; bigChain and bigLink tracks use the target `chrom.sizes` that `chain_to_bigChain` derives from each chain's header.\n\n## Test Data\n\nThe test uses tiny, self-contained fixtures in `test-data/`: a small FASTA and GFF3 on toy chromosomes, a two-block MAF whose second block contains the reference assembly `GCA_900093555.2`, a single directed chain, a two-assembly metadata TSV (*Plasmodium vivax* PvP01 and Sal-I), and the standard UCSC bigMaf, bigChain and bigLink autoSql schemas.\n\n## Known Staging Scope & Post-Workflow Steps\n\nThis workflow generates all individual binary track collections and `genomes.txt`, but does **not** materialize the final static HTTP directory tree (`hub.txt`, per-assembly `trackDb.txt` via `build_trackdb`, and post-staging validation via `ucsc_hubcheck`), because Galaxy collections do not represent heterogeneous nested directory trees on disk. Stage the emitted outputs into the hub directory layout and run `ucsc_hubcheck` against the published `hub.txt` URL as the final verification gate.\n\nFor large reference-guided `multiz roast` runs split across chromosome pieces, see the companion [`multiz-roast-split`](../multiz-roast-split/) \u2192 [`multiz-roast`](../multiz-roast/) \u2192 [`multiz-roast-track`](../multiz-roast-track/) pipeline for building the `bigMaf` track directly from pieces.\n",
+    "changelog": "# Changelog\n\n## [0.1] - 2026-11-23\n\nInitial release of the UCSC Assembly Hub track and manifest builder (`2bit`, `bigMaf`, `bigChain`, `bigLink`, annotation `BigBed12`, and `genomes.txt`).\n",
+    "diagrams": "# Workflow diagrams\n\n## UCSC Assembly Hub Track and Manifest Builder\n\n```mermaid\ngraph LR\n0[\"\u2139\ufe0f Genome assemblies\"]@{ shape: docs }\n1[\"\u2139\ufe0f Multiple alignment MAFs\"]@{ shape: docs }\n2[\"\u2139\ufe0f Directed pairwise chains\"]@{ shape: docs }\n3[\"\u2139\ufe0f Gene annotation GFF3s\"]@{ shape: docs }\n4[\"\u2139\ufe0f Reference chromosome sizes\"]@{ shape: doc }\n5[\"\u2139\ufe0f Hub genome metadata\"]@{ shape: doc }\n6[\"\u2139\ufe0f bigMaf autoSql schema\"]@{ shape: doc }\n7[\"\u2139\ufe0f bigChain autoSql schema\"]@{ shape: doc }\n8[\"\u2139\ufe0f bigLink autoSql schema\"]@{ shape: doc }\n9[\"\u2139\ufe0f Reference genome identifier\"]@{ shape: lean-l }\n10[\"fa_to_2bit\"]@{ shape: process }\n0 --> 10\n11[\"process_maf\"]@{ shape: process }\n1 --> 11\n9 --> 11\n12[\"maf_to_bigmaf_bed\"]@{ shape: process }\n11 --> 12\n9 --> 12\n13[\"sort_bigmaf_bed\"]@{ shape: process }\n12 --> 13\n14[\"bigmaf_bb\"]@{ shape: process }\n13 --> 14\n4 --> 14\n6 --> 14\n15[\"chain_to_bigchain\"]@{ shape: process }\n2 --> 15\n16[\"sort_bigchain_bed\"]@{ shape: process }\n15 --> 16\n17[\"bigchain_bb\"]@{ shape: process }\n16 --> 17\n15 --> 17\n7 --> 17\n18[\"sort_biglink_bed\"]@{ shape: process }\n15 --> 18\n19[\"biglink_bb\"]@{ shape: process }\n18 --> 19\n15 --> 19\n8 --> 19\n20[\"gff3_to_genepred\"]@{ shape: process }\n3 --> 20\n21[\"genepred_to_bed\"]@{ shape: process }\n20 --> 21\n22[\"sort_annot_bed\"]@{ shape: process }\n21 --> 22\n23[\"annot_bb\"]@{ shape: process }\n22 --> 23\n4 --> 23\n24[\"build_genomes_txt\"]@{ shape: process }\n5 --> 24\n```\n",
+    "diagram_svg": null,
+    "updated": "2026-11-23T00:00:00",
+    "trsID": "#workflow/github.com/iwc-lab-workflows/ucsc-assembly-hub/main",
+    "iwcID": "ucsc-assembly-hub-main",
+    "workflowFile": "ucsc-assembly-hub-main.gxwf.yml",
+    "testFile": "ucsc-assembly-hub-main.gxwf-tests.yml",
+    "repoPath": "./workflows/comparative-genomics/ucsc-assembly-hub",
+    "dockstore_id": 39776,
+    "categories": [
+        "Genome comparison",
+        "Genome visualization",
+        "Comparative genomics",
+        "Data visualization",
+        "Genome annotation",
+        "Phylogenomics",
+        "CHAIN",
+        "FASTA",
+        "GFF3",
+        "MAF",
+        "DNA sequence",
+        "Nucleic acid sequence alignment",
+        "Resource metadata",
+        "Sequence features",
+        "2bit",
+        "bed12",
+        "bigBed",
+        "Annotation track",
+        "DNA sequence",
+        "Sequence alignment"
+    ],
+    "collections": [
+        "Comparative Genomics"
+    ],
+    "doi": "10.5281/zenodo.24949879",
+    "tests": [
+        {
+            "doc": "Build 2bit, bigMaf, bigChain, bigLink, annotation BigBed12, and genomes.txt from tiny self-contained fixtures.",
+            "job": {
+                "Genome assemblies": {
+                    "class": "Collection",
+                    "collection_type": "list",
+                    "elements": [
+                        {
+                            "class": "File",
+                            "identifier": "GCA_900093555.2",
+                            "filetype": "fasta",
+                            "location": "https://raw.githubusercontent.com/galaxyproject/iwc-lab/main/workflows/comparative-genomics/ucsc-assembly-hub/test-data/test.fa"
+                        }
+                    ]
+                },
+                "Multiple alignment MAFs": {
+                    "class": "Collection",
+                    "collection_type": "list",
+                    "elements": [
+                        {
+                            "class": "File",
+                            "identifier": "GCA_900093555.2",
+                            "filetype": "maf",
+                            "location": "https://raw.githubusercontent.com/galaxyproject/iwc-lab/main/workflows/comparative-genomics/ucsc-assembly-hub/test-data/in.maf"
+                        }
+                    ]
+                },
+                "Directed pairwise chains": {
+                    "class": "Collection",
+                    "collection_type": "list",
+                    "elements": [
+                        {
+                            "class": "File",
+                            "identifier": "GCA_900093555.2_to_GCA_000002415.2",
+                            "filetype": "chain",
+                            "location": "https://raw.githubusercontent.com/galaxyproject/iwc-lab/main/workflows/comparative-genomics/ucsc-assembly-hub/test-data/tiny.chain"
+                        }
+                    ]
+                },
+                "Gene annotation GFF3s": {
+                    "class": "Collection",
+                    "collection_type": "list",
+                    "elements": [
+                        {
+                            "class": "File",
+                            "identifier": "GCA_900093555.2",
+                            "filetype": "gff3",
+                            "location": "https://raw.githubusercontent.com/galaxyproject/iwc-lab/main/workflows/comparative-genomics/ucsc-assembly-hub/test-data/tiny.gff3"
+                        }
+                    ]
+                },
+                "Reference chromosome sizes": {
+                    "class": "File",
+                    "filetype": "tabular",
+                    "location": "https://raw.githubusercontent.com/galaxyproject/iwc-lab/main/workflows/comparative-genomics/ucsc-assembly-hub/test-data/ref.chrom.sizes"
+                },
+                "Hub genome metadata": {
+                    "class": "File",
+                    "filetype": "tabular",
+                    "location": "https://raw.githubusercontent.com/galaxyproject/iwc-lab/main/workflows/comparative-genomics/ucsc-assembly-hub/test-data/metadata.tsv"
+                },
+                "bigMaf autoSql schema": {
+                    "class": "File",
+                    "filetype": "txt",
+                    "location": "https://raw.githubusercontent.com/galaxyproject/iwc-lab/main/workflows/comparative-genomics/ucsc-assembly-hub/test-data/bigMaf.as"
+                },
+                "bigChain autoSql schema": {
+                    "class": "File",
+                    "filetype": "txt",
+                    "location": "https://raw.githubusercontent.com/galaxyproject/iwc-lab/main/workflows/comparative-genomics/ucsc-assembly-hub/test-data/bigChain.as"
+                },
+                "bigLink autoSql schema": {
+                    "class": "File",
+                    "filetype": "txt",
+                    "location": "https://raw.githubusercontent.com/galaxyproject/iwc-lab/main/workflows/comparative-genomics/ucsc-assembly-hub/test-data/bigLink.as"
+                },
+                "Reference genome identifier": "GCA_900093555.2"
+            },
+            "outputs": {
+                "TwoBit assemblies": {
+                    "class": "Collection",
+                    "element_tests": {
+                        "GCA_900093555.2": {
+                            "asserts": [
+                                {
+                                    "that": "has_size",
+                                    "min": 10
+                                }
+                            ]
+                        }
+                    }
+                },
+                "UCSC bigMaf tracks": {
+                    "class": "Collection",
+                    "element_tests": {
+                        "GCA_900093555.2": {
+                            "asserts": [
+                                {
+                                    "that": "has_size",
+                                    "min": 100
+                                }
+                            ]
+                        }
+                    }
+                },
+                "UCSC bigChain tracks": {
+                    "class": "Collection",
+                    "element_tests": {
+                        "GCA_900093555.2_to_GCA_000002415.2": {
+                            "asserts": [
+                                {
+                                    "that": "has_size",
+                                    "min": 100
+                                }
+                            ]
+                        }
+                    }
+                },
+                "UCSC bigLink tracks": {
+                    "class": "Collection",
+                    "element_tests": {
+                        "GCA_900093555.2_to_GCA_000002415.2": {
+                            "asserts": [
+                                {
+                                    "that": "has_size",
+                                    "min": 100
+                                }
+                            ]
+                        }
+                    }
+                },
+                "Gene annotation BigBed tracks": {
+                    "class": "Collection",
+                    "element_tests": {
+                        "GCA_900093555.2": {
+                            "asserts": [
+                                {
+                                    "that": "has_size",
+                                    "min": 100
+                                }
+                            ]
+                        }
+                    }
+                },
+                "Hub genomes definition": {
+                    "asserts": [
+                        {
+                            "that": "has_text",
+                            "text": "genome GCA_900093555.2"
+                        },
+                        {
+                            "that": "has_text",
+                            "text": "twoBitPath"
+                        }
+                    ]
+                }
+            }
+        }
+    ]
+}

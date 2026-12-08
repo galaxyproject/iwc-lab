@@ -1,0 +1,53 @@
+- doc: Name rows for two pairwise MAFs (FL02 and 79X against cs10), split on NC_044376.1,
+    and regroup into piece:species.
+  job:
+    Cut intervals BED:
+      class: File
+      filetype: bed
+      location: https://raw.githubusercontent.com/galaxyproject/iwc-lab/main/workflows/comparative-genomics/multiz-roast-split/test-data/cs10_cuts.bed
+    Pairwise synNet MAFs:
+      class: Collection
+      collection_type: list
+      elements:
+      - class: File
+        filetype: maf
+        identifier: FL02
+        location: https://raw.githubusercontent.com/galaxyproject/iwc-lab/main/workflows/comparative-genomics/multiz-roast-split/test-data/FL02.pair.maf
+      - class: File
+        filetype: maf
+        identifier: 79X
+        location: https://raw.githubusercontent.com/galaxyproject/iwc-lab/main/workflows/comparative-genomics/multiz-roast-split/test-data/79X.pair.maf
+    Reference chromosome sizes:
+      class: File
+      filetype: tabular
+      location: https://raw.githubusercontent.com/galaxyproject/iwc-lab/main/workflows/comparative-genomics/multiz-roast-split/test-data/cs10.chrom.sizes
+    Reference species name: cs10
+    Sequence rename map:
+      class: File
+      filetype: tabular
+      location: https://raw.githubusercontent.com/galaxyproject/iwc-lab/main/workflows/comparative-genomics/multiz-roast-split/test-data/hub_sequence_renames.tsv
+    Species name tables:
+      class: Collection
+      collection_type: list
+      elements:
+      - class: File
+        filetype: tabular
+        identifier: FL02
+        location: https://raw.githubusercontent.com/galaxyproject/iwc-lab/main/workflows/comparative-genomics/multiz-roast-split/test-data/FL02.species.txt
+      - class: File
+        filetype: tabular
+        identifier: 79X
+        location: https://raw.githubusercontent.com/galaxyproject/iwc-lab/main/workflows/comparative-genomics/multiz-roast-split/test-data/79X.species.txt
+  outputs:
+    Regrouped MAF pieces:
+      class: Collection
+      element_tests:
+        NC_044376.1.00:
+          class: Collection
+          element_tests:
+            FL02:
+              asserts:
+              - text: s cs10.NC_044376.1
+                that: has_text
+              - text: s FL02_coge60295.lcl_fl02_chr_009
+                that: has_text
