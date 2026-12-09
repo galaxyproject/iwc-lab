@@ -239,7 +239,30 @@
         "iwcID": "growler-ucsc-panel-main",
         "readme": "# One-to-Many Whole-Genome Alignment Panel with KegAlign and UCSC Chain/Net (Growler Panel)\n\nThis workflow aligns a single soft-masked reference genome (`Target genome FASTA`) against a list collection of soft-masked query genomes (`Query genome FASTAs`) in one flat Galaxy workflow, emitting per-query collections of chains, nets, syntenic-net MAFs (ready for [`multiz-roast-split`](../multiz-roast-split/) \u2192 [`multiz-roast`](../multiz-roast/) \u2192 [`multiz-roast-track`](../multiz-roast-track/)), and reciprocal-best MAFs.\n\nSeeding and gap-free extension run on the GPU with KegAlign; gapped extension runs with LASTZ over each KegAlign pair file. Everything after that follows the UCSC kent `doBlastzChainNet.pl` (chain, net, syntenic net, liftOver chain, syntenic-net MAF) and `doRecipBest.pl` (reciprocal-best chains, nets and MAF) scripts, wired in their order.\n\n## Inputs\n\n- **Target genome FASTA** (`fasta`) and **Target chromosome sizes** (`tabular`, `name<TAB>length`)\n- **Query genome FASTAs** (`list` of `fasta`; the element identifier is used as the genome label) and **Query chromosome sizes** (`list` of `tabular`, matching order and identifiers)\n- **LASTZ scoring matrix** (`tabular`; KegAlign and LASTZ read it as text, axtChain as tabular)\n- **axtChain linear gap table** (`tabular`): UCSC `loose.lineargap` for distant genomes (chicken\u2013human) or `medium.lineargap` for closer ones (mouse\u2013human and closer)\n- **Alignment parameters**, with UCSC/LASTZ defaults: **HSP threshold (K)**, **Gapped threshold (L)**, **X-drop threshold (X)**, **Y-drop threshold (Y)**, **Inner interpolation threshold (H)**, **Dynamic masking threshold (M)**, **Disallow transitions (T=2)**, **Disable entropy filtering**, **Minimum chain score**, **KegAlign segment lines per batch** and **Number of GPUs for KegAlign**.\n\n## Outputs\n\nPer-query `list` collections keyed by query element identifier:\n- **All chains**, **Syntenic nets**, **LiftOver chains**, **Filtered syntenic nets**, **Syntenic net MAFs**\n- **Reciprocal-best chains**, **Reciprocal-best nets**, **Reciprocal-best MAFs**\n- **LAV alignments** (`list:list`, query then KegAlign pair element): the raw LASTZ alignment record. For whole genomes this is by far the largest output, and it is the only copy of the raw alignments.\n\nThe syntenic-net MAFs are the multiz input for close genomes; the reciprocal-best MAFs are the multiz input for more distant ones.\n\n## Fixed settings\n\n- The KegAlign seed is fixed at `12of19` (the tool default). It is a conditional selector, which Galaxy cannot take from a workflow input, so changing the seed means editing the workflow.\n- KegAlign aligns both strands; chainNet runs with `minSpace=1`.\n\n## Requirements and limitations\n\n- The `kegalign` step requires a **CUDA GPU**. Run this workflow on a Galaxy server that sends KegAlign jobs to a GPU destination; it cannot run on CPU-only servers.\n\n## Test data\n\nThe test aligns small soft-masked FASTA segments (one target, a one-element query list) with matching chromosome sizes files, a LASTZ scoring matrix and the `medium.lineargap` table, and checks that the reciprocal-best MAF is produced.\n\n## Related resources\n\nNo tutorial or comparable IWC workflow is linked yet.\n",
         "updated": "2026-11-23T00:00:00",
-        "categories": [],
+        "categories": [
+            "Genome alignment",
+            "Genome comparison",
+            "Local alignment",
+            "Pairwise sequence alignment",
+            "Sequence alignment",
+            "Comparative genomics",
+            "Evolutionary biology",
+            "Phylogenomics",
+            "2bit",
+            "FASTA",
+            "LAV",
+            "Alignment score or penalty",
+            "Comparison matrix (nucleotide)",
+            "DNA sequence",
+            "Drop off score",
+            "Gap extension penalty",
+            "Gap opening penalty",
+            "CHAIN",
+            "LAV",
+            "MAF",
+            "NET",
+            "Sequence alignment"
+        ],
         "collections": [
             "Comparative Genomics"
         ]
