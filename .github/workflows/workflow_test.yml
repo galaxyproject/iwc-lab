@@ -105,6 +105,14 @@ jobs:
     name: Test workflows
     needs: [setup, determine_env]
     if: ${{ needs.determine_env.outputs.repository-list != '' }}
+    # Runs that test on an external Galaxy instance take turns with each other
+    # and with workflow_test_external.yml, so that several merges or PRs at once
+    # don't get rate limited (HTTP 429) there. queue: max keeps every waiting
+    # run instead of cancelling all but the newest.
+    concurrency:
+      group: ${{ needs.determine_env.outputs.environment == 'secret-env' && 'external-galaxy-instance-tests' || format('workflow-tests-{0}', github.run_id) }}
+      cancel-in-progress: false
+      queue: max
     uses: ./.github/workflows/test_workflows.yml
     with:
       galaxy-head-sha: ${{ needs.setup.outputs.galaxy-head-sha }}
@@ -205,6 +213,53 @@ jobs:
          workflows: true
          workflow-namespace: iwc-lab-workflows
          github-token: ${{ secrets.IWC_WORKFLOWS_BOT_TOKEN }}
+
+  # The site only lists workflows Dockstore has published, and Dockstore picks
+  # up a deployed repository a few minutes after the push. So the site build
+  # this merge started on push can't list the new workflows yet: wait for
+  # Dockstore, then build the site again.
+  rebuild-site:
+    name: Rebuild website once Dockstore has the deployed workflows
+    needs: [setup, deploy]
+    if: needs.deploy.result == 'success' && needs.setup.outputs.repository-list != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 1
+    - name: Wait for Dockstore to publish the deployed workflows
+      env:
+        REPOSITORY_LIST: ${{ needs.setup.outputs.repository-list }}
+      run: |
+        trs_ids=()
+        for repo in $(echo "$REPOSITORY_LIST" | tr ',' '\n'); do
+          [[ -f "$repo/.dockstore.yml" ]] || continue
+          for name in $(yq '.workflows[].name // "main"' "$repo/.dockstore.yml"); do
+            trs_ids+=("github.com/iwc-lab-workflows/$(basename "$repo")/$name")
+          done
+        done
+        # the lookup workflow_manifest.py makes to decide whether to list a workflow
+        published() {
+          curl -sf -o /dev/null "https://dockstore.org/api/workflows/path/workflow/$(jq -rn --arg id "$1" '$id|@uri')/published?subclass=BIOWORKFLOW&versionName=main"
+        }
+        deadline=$((SECONDS + 30 * 60))
+        for id in "${trs_ids[@]}"; do
+          until published "$id"; do
+            if (( SECONDS > deadline )); then
+              echo "::warning::Dockstore has not published $id after 30 minutes; the nightly site build will list it once it does"
+              continue 2
+            fi
+            sleep 30
+          done
+          echo "$id is published"
+        done
+    - name: Build the website
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: gh workflow run gh-page-build.yml --repo "$GITHUB_REPOSITORY" --ref main
 
   deploy-report:
     name: Report deploy status
