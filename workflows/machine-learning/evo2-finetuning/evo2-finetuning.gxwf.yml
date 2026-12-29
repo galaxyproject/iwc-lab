@@ -4,11 +4,11 @@ doc: |
   Convert a pinned public Evo2 1B checkpoint, preprocess a multi-record
   genome FASTA into indexed datasets, then fine-tune on one GPU. The converted
   checkpoint is also an output so it can be reused in later runs and histories.
-  A final one-step probe reloads the trained checkpoint without saving another
-  large archive.
+  A final one-step probe requires evidence that NeMo restored model weights
+  from the trained archive and disables checkpoint saves.
   A short run demonstrates the Galaxy path; interpret training and validation
   metrics separately from biological model quality.
-release: "0.1"
+release: "0.2"
 license: MIT
 creator:
   - class: Organization
@@ -50,6 +50,8 @@ outputs:
     outputSource: probe/metrics
   Checkpoint reuse command:
     outputSource: probe/resolved_command
+  Checkpoint restore evidence:
+    outputSource: probe/restore_evidence
 steps:
   convert:
     doc: Download the SHA-256-checked Arc Institute 1B model and convert it to a portable NeMo2 checkpoint.
@@ -81,9 +83,9 @@ steps:
       grad_acc_batches: 4
       seed: 1234
   probe:
-    doc: Reopen the trained checkpoint in a second Galaxy GPU job and run one update without saving a second archive.
+    doc: Verify restoration from the trained archive in a second GPU job, then run one training step.
     tool_id: evo2_probe
-    tool_version: "2.7.1+galaxy1"
+    tool_version: "2.7.1+galaxy2"
     in:
       indexed_data: prepare/indexed_data
       checkpoint: train/trained_checkpoint

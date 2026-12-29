@@ -2,18 +2,19 @@
 
 This experimental workflow converts the pinned public [Evo2 1B](https://docs.nvidia.com/bionemo-framework/latest/main/examples/bionemo-evo2/fine-tuning-tutorial/)
 checkpoint, preprocesses multi-record FASTA, fine-tunes on one GPU, then
-reopens the trained checkpoint in a second GPU job for one update.
+checks that NeMo restores the trained model state in a second GPU job and runs
+one training step.
 The converted checkpoint is an output for reuse in later histories. The full
 workflow repeats the conversion on a new run unless Galaxy reuses a matching job.
 
 ## Status
 
 This workflow is being developed against local copies of the four
-`bionemo_evo2` wrappers in `galaxyproject/tools-iwc-lab`. A four-step GPU
-smoke test passed on disposable Galaxy 26.1: four green jobs and one
-Planemo test success with zero failures, errors, or skips. This does not establish
-biological accuracy. Dockstore publication remains disabled until a
-reader-facing GPU server and biological evaluation have been checked.
+`bionemo_evo2` wrappers in `galaxyproject/tools-iwc-lab`. An earlier four-step
+GPU smoke on disposable Galaxy 26.1 checked archive staging and one probe step.
+The corrected `evo2_probe` at `2.7.1+galaxy2` adds model-state evidence and
+still needs its first Galaxy run. Dockstore publication remains disabled until
+a reader-facing GPU server and biological evaluation have been checked.
 Local tool IDs will need Tool Shed revisions after the wrappers
 are published.
 
@@ -30,8 +31,9 @@ are published.
 The workflow preserves the converted starting checkpoint and its manifest,
 the indexed dataset, preprocessing manifest, trained
 checkpoint, TensorBoard scalar metrics converted to a table, resolved
-training command, and reuse-probe metrics and command. A validation loss
-alone is not a downstream biological score.
+training command, and reuse-probe metrics, command and restore evidence. The
+restore evidence identifies the input archive by SHA-256. A downstream
+biological comparison requires a separate evaluation.
 The first two-step trained archive was about 15.5 GB with optimizer state;
 budget storage for Galaxy job files and test-harness downloads.
 
