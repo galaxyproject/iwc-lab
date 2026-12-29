@@ -1,0 +1,72 @@
+class: GalaxyWorkflow
+label: Prepare FASTA and fine-tune Evo2 1B
+doc: |
+  Preprocess a multi-record genome FASTA into Evo2 indexed datasets, then
+  fine-tune a converted Evo2 1B NeMo2 checkpoint on one GPU. Supply the
+  checkpoint as an input so it can be reused across runs and histories.
+  A short run demonstrates the Galaxy path; interpret training and validation
+  metrics separately from biological model quality.
+release: "0.1"
+license: MIT
+creator:
+  - class: Organization
+    name: Galaxy Project
+    url: https://galaxyproject.org/
+tags:
+  - machine-learning
+  - model-fine-tuning
+  - genomics
+inputs:
+  Genome FASTA:
+    type: data
+    format: fasta
+    doc: At least three FASTA records. Split related sequences carefully to avoid leakage.
+  Converted Evo2 1B checkpoint:
+    type: data
+    format: tar
+    doc: NeMo2 checkpoint archive produced by the Evo2 convert checkpoint tool.
+  Training steps:
+    type: int
+    default: 100
+    doc: A short demonstration uses 100 steps; it does not establish downstream accuracy.
+  Micro batch size:
+    type: int
+    default: 2
+    doc: Reduce to 1 if GPU memory is insufficient.
+outputs:
+  Indexed training data:
+    outputSource: prepare/indexed_data
+  Preprocessing manifest:
+    outputSource: prepare/manifest
+  Fine-tuned checkpoint:
+    outputSource: train/trained_checkpoint
+  Training metrics:
+    outputSource: train/metrics
+  Training command:
+    outputSource: train/resolved_command
+steps:
+  prepare:
+    doc: Create indexed train, validation, and test data from FASTA records.
+    tool_id: evo2_prepare
+    tool_version: "2.7.1+galaxy0"
+    in:
+      fasta: Genome FASTA
+    state:
+      valid_split: 0.05
+      test_split: 0.05
+      seed: 12342
+      nnn_filter: false
+  train:
+    doc: Fine-tune the supplied converted checkpoint on one GPU.
+    tool_id: evo2_train
+    tool_version: "2.7.1+galaxy0"
+    in:
+      indexed_data: prepare/indexed_data
+      checkpoint: Converted Evo2 1B checkpoint
+      max_steps: Training steps
+      micro_batch_size: Micro batch size
+    state:
+      seq_length: 8192
+      learning_rate: 0.000015
+      grad_acc_batches: 4
+      seed: 1234
