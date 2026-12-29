@@ -1,0 +1,33 @@
+- doc: GPU smoke test with synthetic sequences; checks portable starting and trained checkpoints, not biological accuracy.
+  job:
+    Genome FASTA:
+      class: File
+      path: test-data/synthetic.fa
+      filetype: fasta
+    Training steps: 2
+    Micro batch size: 1
+  outputs:
+    Starting checkpoint:
+      asserts:
+        - that: has_size
+          min: 1000000000
+    Checkpoint source manifest:
+      asserts:
+        - that: has_text
+          text: 7217626d9f843e1830a5de1f5209c046570b6856
+    Indexed training data:
+      asserts:
+        - that: has_size
+          min: 10000
+    Fine-tuned checkpoint:
+      asserts:
+        - that: has_size
+          min: 1000000000
+    Training metrics:
+      asserts:
+        - that: has_text
+          text: metric
+    Training command:
+      asserts:
+        - that: has_text
+          text: --max-steps 2

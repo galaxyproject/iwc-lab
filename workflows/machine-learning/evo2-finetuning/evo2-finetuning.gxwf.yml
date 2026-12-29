@@ -1,9 +1,9 @@
 class: GalaxyWorkflow
 label: Prepare FASTA and fine-tune Evo2 1B
 doc: |
-  Preprocess a multi-record genome FASTA into Evo2 indexed datasets, then
-  fine-tune a converted Evo2 1B NeMo2 checkpoint on one GPU. Supply the
-  checkpoint as an input so it can be reused across runs and histories.
+  Convert a pinned public Evo2 1B checkpoint, preprocess a multi-record
+  genome FASTA into indexed datasets, then fine-tune on one GPU. The converted
+  checkpoint is also an output so it can be reused in later runs and histories.
   A short run demonstrates the Galaxy path; interpret training and validation
   metrics separately from biological model quality.
 release: "0.1"
@@ -21,10 +21,6 @@ inputs:
     type: data
     format: fasta
     doc: At least three FASTA records. Split related sequences carefully to avoid leakage.
-  Converted Evo2 1B checkpoint:
-    type: data
-    format: tar
-    doc: NeMo2 checkpoint archive produced by the Evo2 convert checkpoint tool.
   Training steps:
     type: int
     default: 100
@@ -34,6 +30,10 @@ inputs:
     default: 2
     doc: Reduce to 1 if GPU memory is insufficient.
 outputs:
+  Starting checkpoint:
+    outputSource: convert/checkpoint
+  Checkpoint source manifest:
+    outputSource: convert/manifest
   Indexed training data:
     outputSource: prepare/indexed_data
   Preprocessing manifest:
@@ -45,6 +45,10 @@ outputs:
   Training command:
     outputSource: train/resolved_command
 steps:
+  convert:
+    doc: Download the SHA-256-checked Arc Institute 1B model and convert it to a portable NeMo2 checkpoint.
+    tool_id: evo2_convert
+    tool_version: "2.7.1+galaxy0"
   prepare:
     doc: Create indexed train, validation, and test data from FASTA records.
     tool_id: evo2_prepare
@@ -62,7 +66,7 @@ steps:
     tool_version: "2.7.1+galaxy0"
     in:
       indexed_data: prepare/indexed_data
-      checkpoint: Converted Evo2 1B checkpoint
+      checkpoint: convert/checkpoint
       max_steps: Training steps
       micro_batch_size: Micro batch size
     state:
