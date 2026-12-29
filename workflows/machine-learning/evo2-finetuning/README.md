@@ -8,11 +8,13 @@ workflow repeats the conversion on a new run unless Galaxy reuses a matching job
 ## Status
 
 This workflow is being developed against local copies of the three
-`bionemo_evo2` wrappers in `galaxyproject/tools-iwc-lab`. Its GPU path has not
-yet passed a Galaxy invocation, and no biological accuracy claim is made.
-Do not enable Dockstore publication until a GPU-backed Galaxy run and the
-workflow test have passed. Local tool IDs will need Tool Shed revisions after
-the wrappers are published.
+`bionemo_evo2` wrappers in `galaxyproject/tools-iwc-lab`. A two-step GPU
+smoke test passed on disposable Galaxy 26.1: three green jobs and one Planemo
+test success with zero failures, errors, or skips. This does not establish
+biological accuracy. Dockstore publication remains disabled until a
+downstream checkpoint consumer and reader-facing GPU server have been
+checked. Local tool IDs will need Tool Shed revisions after the wrappers
+are published.
 
 ## Inputs and outputs
 
@@ -28,6 +30,8 @@ The workflow preserves the converted starting checkpoint and its manifest,
 the indexed dataset, preprocessing manifest, trained
 checkpoint, TensorBoard scalar metrics converted to a table, and resolved
 training command. A validation loss alone is not a downstream biological score.
+The first two-step trained archive was about 15.5 GB with optimizer state;
+budget storage for Galaxy job files and test-harness downloads.
 
 ## Local development
 
