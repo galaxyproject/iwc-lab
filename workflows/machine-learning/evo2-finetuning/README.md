@@ -1,19 +1,20 @@
 # Evo2 1B fine-tuning in Galaxy
 
 This experimental workflow converts the pinned public [Evo2 1B](https://docs.nvidia.com/bionemo-framework/latest/main/examples/bionemo-evo2/fine-tuning-tutorial/)
-checkpoint, preprocesses multi-record FASTA, and fine-tunes on one GPU.
+checkpoint, preprocesses multi-record FASTA, fine-tunes on one GPU, then
+reopens the trained checkpoint in a second GPU job for one update.
 The converted checkpoint is an output for reuse in later histories. The full
 workflow repeats the conversion on a new run unless Galaxy reuses a matching job.
 
 ## Status
 
-This workflow is being developed against local copies of the three
-`bionemo_evo2` wrappers in `galaxyproject/tools-iwc-lab`. A two-step GPU
-smoke test passed on disposable Galaxy 26.1: three green jobs and one Planemo
-test success with zero failures, errors, or skips. This does not establish
+This workflow is being developed against local copies of the four
+`bionemo_evo2` wrappers in `galaxyproject/tools-iwc-lab`. A four-step GPU
+smoke test passed on disposable Galaxy 26.1: four green jobs and one
+Planemo test success with zero failures, errors, or skips. This does not establish
 biological accuracy. Dockstore publication remains disabled until a
-downstream checkpoint consumer and reader-facing GPU server have been
-checked. Local tool IDs will need Tool Shed revisions after the wrappers
+reader-facing GPU server and biological evaluation have been checked.
+Local tool IDs will need Tool Shed revisions after the wrappers
 are published.
 
 ## Inputs and outputs
@@ -28,8 +29,9 @@ are published.
 
 The workflow preserves the converted starting checkpoint and its manifest,
 the indexed dataset, preprocessing manifest, trained
-checkpoint, TensorBoard scalar metrics converted to a table, and resolved
-training command. A validation loss alone is not a downstream biological score.
+checkpoint, TensorBoard scalar metrics converted to a table, resolved
+training command, and reuse-probe metrics and command. A validation loss
+alone is not a downstream biological score.
 The first two-step trained archive was about 15.5 GB with optimizer state;
 budget storage for Galaxy job files and test-harness downloads.
 

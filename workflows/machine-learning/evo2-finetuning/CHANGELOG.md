@@ -2,4 +2,6 @@
 
 ## 0.1
 
-- Initial local workflow draft for FASTA preprocessing and Evo2 1B fine-tuning.
+- Initial local workflow draft for pinned Evo2 1B conversion, FASTA
+  preprocessing, GPU fine-tuning, and a one-step trained-checkpoint reuse
+  probe.
