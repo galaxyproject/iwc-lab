@@ -12,11 +12,15 @@ workflow repeats the conversion on a new run unless Galaxy reuses a matching job
 This workflow is being developed against local copies of the four
 `bionemo_evo2` wrappers in `galaxyproject/tools-iwc-lab`. An earlier four-step
 GPU smoke on disposable Galaxy 26.1 checked archive staging and one probe step.
-The corrected `evo2_probe` at `2.7.1+galaxy2` adds model-state evidence and
-still needs its first Galaxy run. Dockstore publication remains disabled until
-a reader-facing GPU server and biological evaluation have been checked.
-Local tool IDs will need Tool Shed revisions after the wrappers
-are published.
+Release `0.2` uses `evo2_probe` version `2.7.1+galaxy2` and has passed a
+four-job S288C run on private Galaxy 26.2.rc1. An independent server-side
+SHA-256 matched the trained archive in the probe's restore receipt. The
+separate synthetic fixture passed 1/1 in Planemo 0.75.48.
+[Runtime evidence](https://github.com/jmchilton/galaxy-field-guides/blob/main/planning/model-tuning/evo2-gpu-evidence.md) · [Workflow test](https://github.com/jmchilton/galaxy-field-guides/blob/main/planning/model-tuning/evo2-workflow-test.md)
+
+Dockstore publication remains disabled. Reader-facing Galaxy verification and
+Tool Shed publication are pending. Local tool IDs will need Tool Shed revisions
+after the wrappers are published.
 
 ## Inputs and outputs
 
