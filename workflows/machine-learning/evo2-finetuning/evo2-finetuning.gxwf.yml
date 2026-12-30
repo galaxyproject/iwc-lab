@@ -1,0 +1,91 @@
+class: GalaxyWorkflow
+label: Prepare FASTA and fine-tune Evo2 1B
+doc: |
+  Convert a pinned public Evo2 1B checkpoint, preprocess a multi-record
+  genome FASTA into indexed datasets, then fine-tune on one GPU. The converted
+  checkpoint is also an output so it can be reused in later runs and histories.
+  A final one-step probe requires evidence that NeMo restored model weights
+  from the trained archive and disables checkpoint saves.
+  A short run demonstrates the Galaxy path; interpret training and validation
+  metrics separately from biological model quality.
+release: "0.2"
+license: MIT
+creator:
+  - class: Organization
+    name: Galaxy Project
+    url: https://galaxyproject.org/
+tags:
+  - machine-learning
+  - model-fine-tuning
+  - genomics
+inputs:
+  Genome FASTA:
+    type: data
+    format: fasta
+    doc: At least three FASTA records. Split related sequences carefully to avoid leakage.
+  Training steps:
+    type: int
+    default: 100
+    doc: A short demonstration uses 100 steps; it does not establish downstream accuracy.
+  Micro batch size:
+    type: int
+    default: 2
+    doc: Reduce to 1 if GPU memory is insufficient.
+outputs:
+  Starting checkpoint:
+    outputSource: convert/checkpoint
+  Checkpoint source manifest:
+    outputSource: convert/manifest
+  Indexed training data:
+    outputSource: prepare/indexed_data
+  Preprocessing manifest:
+    outputSource: prepare/manifest
+  Fine-tuned checkpoint:
+    outputSource: train/trained_checkpoint
+  Training metrics:
+    outputSource: train/metrics
+  Training command:
+    outputSource: train/resolved_command
+  Checkpoint reuse metrics:
+    outputSource: probe/metrics
+  Checkpoint reuse command:
+    outputSource: probe/resolved_command
+  Checkpoint restore evidence:
+    outputSource: probe/restore_evidence
+steps:
+  convert:
+    doc: Download the SHA-256-checked Arc Institute 1B model and convert it to a portable NeMo2 checkpoint.
+    tool_id: evo2_convert
+    tool_version: "2.7.1+galaxy0"
+  prepare:
+    doc: Create indexed train, validation, and test data from FASTA records.
+    tool_id: evo2_prepare
+    tool_version: "2.7.1+galaxy0"
+    in:
+      fasta: Genome FASTA
+    state:
+      valid_split: 0.05
+      test_split: 0.05
+      seed: 12342
+      nnn_filter: false
+  train:
+    doc: Fine-tune the supplied converted checkpoint on one GPU.
+    tool_id: evo2_train
+    tool_version: "2.7.1+galaxy1"
+    in:
+      indexed_data: prepare/indexed_data
+      checkpoint: convert/checkpoint
+      max_steps: Training steps
+      micro_batch_size: Micro batch size
+    state:
+      seq_length: 8192
+      learning_rate: 0.000015
+      grad_acc_batches: 4
+      seed: 1234
+  probe:
+    doc: Verify restoration from the trained archive in a second GPU job, then run one training step.
+    tool_id: evo2_probe
+    tool_version: "2.7.1+galaxy2"
+    in:
+      indexed_data: prepare/indexed_data
+      checkpoint: train/trained_checkpoint
